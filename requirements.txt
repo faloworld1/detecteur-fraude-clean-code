@@ -1,0 +1,2 @@
+# Bibliothèques obligatoires (le programme principal n'utilise que la bibliothèque standard de Python)
+pytest==8.3.3

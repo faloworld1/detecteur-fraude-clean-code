@@ -1,0 +1,87 @@
+{
+  "fichiers": {
+    "paiements": "data/transactions.csv",
+    "exemple": "data/exemple.csv",
+    "alertes": "resultats/alertes.csv"
+  },
+  "generateur": {
+    "graine": 42,
+    "nombre_clients": 30,
+    "nombre_transactions": 5000,
+    "nombre_fraudes": 20,
+    "date_debut": "2026-09-01",
+    "date_fin": "2026-11-30"
+  },
+  "historique_minimum": 5,
+  "seuil_alerte": 0.5,
+  "detecteurs": {
+    "seuil": {
+      "seuil": 1000,
+      "poids": 0.5
+    },
+    "frequence": {
+      "nombre_max": 4,
+      "fenetre_minutes": 10,
+      "poids": 0.5
+    },
+    "horaire": {
+      "poids": 0.3
+    },
+    "lieu": {
+      "poids": 0.4
+    },
+    "statistique": {
+      "ecarts_types_max": 3,
+      "poids": 0.4
+    }
+  },
+  "detecteurs_par_version": {
+    "v1": [
+      "seuil",
+      "frequence"
+    ],
+    "v2": [
+      "seuil",
+      "frequence",
+      "horaire",
+      "lieu",
+      "statistique"
+    ]
+  },
+  "demo": {
+    "client": "Camille",
+    "date": "2026-12-01",
+    "montants": [
+      2,
+      45,
+      1500
+    ],
+    "heures": [
+      "14:00",
+      "20:00",
+      "03:00"
+    ],
+    "lieux": [
+      {
+        "libelle": "Paris",
+        "ville": "Paris",
+        "pays": "France"
+      },
+      {
+        "libelle": "Autre ville de France",
+        "ville": "Lyon",
+        "pays": "France"
+      },
+      {
+        "libelle": "Pays étranger jamais visité",
+        "ville": "Montréal",
+        "pays": "Canada"
+      }
+    ],
+    "combinaison_secours": {
+      "montant": 2,
+      "heure": "03:00",
+      "lieu": "Pays étranger jamais visité"
+    }
+  }
+}

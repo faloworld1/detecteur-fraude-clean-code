@@ -1,0 +1,3 @@
+# Bibliothèques des bonus uniquement : le programme doit fonctionner sans elles
+rich==13.9.4
+questionary==2.0.1
