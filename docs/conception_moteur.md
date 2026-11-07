@@ -1,0 +1,48 @@
+# Conception du moteur (Partie B)
+
+## Responsabilités
+
+- `Detecteur` définit l'interface d'analyse ; `Signal` est le résultat immuable
+  d'un détecteur.
+- `DetecteurHabitudes` partage le contrôle du nombre minimal d'observations
+  entre les détecteurs qui dépendent du comportement passé.
+- `ScoreRisque` additionne uniquement les poids actifs, limite le score à 1 et
+  applique le seuil inclusif `score >= seuil_alerte`.
+- `Alerte` rassemble le paiement, les signaux déclenchés, le score et les
+  raisons associées.
+- `Pipeline` orchestre les détecteurs sans connaître leurs règles concrètes.
+
+## Décisions de conception
+
+- Le pipeline copie la liste des détecteurs reçue à la construction : une
+  modification ultérieure de la liste d'origine ne change pas sa configuration.
+- Chaque détecteur reçoit une copie de l'historique. Ainsi, une mutation
+  accidentelle par un détecteur ne modifie ni l'état conservé par le pipeline
+  ni les données reçues par les détecteurs suivants.
+- `analyser_tout` trie les paiements par date et heure. Les paiements du même
+  client au même instant sont analysés ensemble avant d'être ajoutés à
+  l'historique ; aucun ne peut donc être considéré comme antérieur à un autre.
+- `analyser_transaction` filtre l'historique fourni aux paiements du même
+  client strictement antérieurs, puis le trie. Le menu de démonstration obtient
+  ainsi la même garantie que l'analyse complète.
+- Une alerte exige au moins un signal déclenché, même si le seuil de
+  configuration vaut zéro. Une absence totale de signaux ne constitue pas un
+  paiement suspect.
+- L'horaire est réparti en quatre périodes de six heures (00–05, 06–11, 12–17
+  et 18–23). Une période absente de l'historique minimum du client est signalée.
+  Ce regroupement évite de traiter chaque minute comme une habitude différente.
+- Le détecteur statistique utilise l'écart-type de population (`pstdev`) des
+  montants historiques, car ces montants représentent l'ensemble des
+  observations passées disponibles pour ce client. Le dépassement est strict :
+  la distance à la moyenne doit être supérieure au nombre configuré d'écarts-
+  types. Si tous les montants passés sont identiques, tout montant différent
+  est signalé, puisque l'écart-type est nul.
+- Les données de fraude ne font pas partie des transactions et ne sont donc pas
+  accessibles aux détecteurs ou au pipeline.
+
+## Vérifications automatisées
+
+`tests/test_pipeline.py` vérifie le contrat des signaux, le calcul du score,
+l'agrégation des raisons, l'historique chronologique, le traitement des
+paiements simultanés, l'isolation contre les mutations accidentelles et les
+détecteurs d'horaire et statistique.
