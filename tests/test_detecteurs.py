@@ -2,9 +2,8 @@
 
 from datetime import datetime, timedelta
 
-import pytest
-
-from fraude.detecteurs.detecteur_unique import DetecteurUnique
+from fraude.detecteurs.frequence import DetecteurFrequence
+from fraude.detecteurs.seuil import DetecteurSeuil
 from fraude.transaction import Transaction
 
 SEUIL = 1000
@@ -20,13 +19,11 @@ def creer_paiement(montant: float = 10.0, minute: int = 0) -> Transaction:
 
 
 def creer_detecteur_seuil():
-    return DetecteurUnique("seuil", {"seuil": SEUIL, "poids": POIDS})
+    return DetecteurSeuil(seuil=SEUIL, poids=POIDS)
 
 
 def creer_detecteur_frequence():
-    return DetecteurUnique(
-        "frequence", {"nombre_max": NOMBRE_MAX, "fenetre_minutes": FENETRE_MINUTES, "poids": POIDS}
-    )
+    return DetecteurFrequence(nombre_max=NOMBRE_MAX, fenetre_minutes=FENETRE_MINUTES, poids=POIDS)
 
 
 # ---------- Seuil ----------
@@ -63,8 +60,3 @@ def test_frequence_ignore_les_paiements_hors_fenetre():
     assert creer_detecteur_frequence().analyser(creer_paiement(minute=30), historique).declenche is False
 
 
-# ---------- Spécifique à la version « avant » ----------
-
-def test_type_inconnu_refuse():
-    with pytest.raises(ValueError, match="inconnu"):
-        DetecteurUnique("lune", {}).analyser(creer_paiement(), [])
