@@ -1,1 +1,56 @@
-"""Partie B — DetecteurStatistique (v2). Voir CONTRAT.md, section 6."""
+"""Détecteur statistique v2 des montants atypiques pour un client."""
+
+from math import isfinite
+from statistics import fmean, pstdev
+
+from fraude.detecteurs.base import Signal, valider_poids
+from fraude.detecteurs.habitudes import DetecteurHabitudes
+from fraude.transaction import Transaction
+
+
+class DetecteurStatistique(DetecteurHabitudes):
+    """Signale un montant situé à plus de N écarts-types de la moyenne passée.
+
+    L'écart-type de population est utilisé car l'historique disponible constitue
+    l'ensemble des observations antérieures du client pour cette analyse.
+    """
+
+    def __init__(
+        self,
+        ecarts_types_max: float,
+        poids: float,
+        historique_minimum: int = 5,
+    ) -> None:
+        super().__init__(historique_minimum)
+        if (
+            not isinstance(ecarts_types_max, (int, float))
+            or isinstance(ecarts_types_max, bool)
+            or not isfinite(ecarts_types_max)
+            or ecarts_types_max < 0
+        ):
+            raise ValueError("ecarts_types_max doit être un nombre fini positif ou nul.")
+        valider_poids(poids)
+        self.ecarts_types_max = float(ecarts_types_max)
+        self.poids = float(poids)
+
+    def analyser(
+        self, transaction: Transaction, historique: list[Transaction]
+    ) -> Signal:
+        if not self.historique_suffisant(historique):
+            return Signal(False, 0.0, "historique insuffisant")
+
+        montants = [paiement.montant for paiement in historique]
+        moyenne = fmean(montants)
+        ecart_type = pstdev(montants)
+        distance = abs(transaction.montant - moyenne)
+
+        # Avec une dispersion nulle, tout montant différent de la moyenne est atypique.
+        est_atypique = (
+            distance > 0
+            if ecart_type == 0
+            else distance > self.ecarts_types_max * ecart_type
+        )
+        if not est_atypique:
+            return Signal(False, 0.0, "")
+
+        return Signal(True, self.poids, "montant très éloigné des habitudes du client")
