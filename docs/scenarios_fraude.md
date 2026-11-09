@@ -13,12 +13,16 @@ Consignes :
 
 | Type | Description du comportement frauduleux | Nombre |
 |---|---|---|
-| A | … | … |
-| B | … | … |
-| C | … | … |
-| D | … | … |
-| E | … | … |
+| A | Gros achat avec une carte volée : un seul achat très cher (entre 1 200 € et 3 000 €), en journée, dans la ville habituelle, chez un client qui dépense peu d'habitude. | 4 |
+| B | Carte vidée en rafale : 4 achats moyens (entre 50 € et 150 €) en moins de 20 minutes, dans la ville habituelle. Deux rafales, chez deux clients différents. | 8 |
+| C | Test de carte la nuit à l'étranger : un tout petit paiement (entre 1 € et 5 €) entre 2 h et 4 h du matin, dans un pays où le client n'a jamais payé. L'un des quatre concerne Camille. | 4 |
+| D | Fraude discrète : un achat 4 à 6 fois plus cher que la dépense moyenne du client, mais sous 1 000 €, en journée, dans la ville habituelle, chez un client qui a un long historique. | 2 |
+| E | Fraude indétectable : le fraudeur imite parfaitement les habitudes du client (montant, heure et ville habituels). Aucun détecteur ne doit pouvoir la repérer. | 2 |
 | **Total** | | **20** |
 
-Clients honnêtes aux achats inhabituels (non frauduleux) :
-- …
+Clients honnêtes aux achats inhabituels (non frauduleux, est_fraude = non), une dizaine au total, répartis entre plusieurs clients :
+- Gros achat prévu : un ordinateur à 1 200 € pour la rentrée.
+- Voyage : quelques paiements dans un pays étranger pendant des vacances (les pays utilisés pour le type C doivent aussi apparaître dans des voyages honnêtes : un pays étranger n'est jamais, à lui seul, synonyme de fraude).
+- Soirée tardive : un Uber à 2 h du matin un samedi.
+- Journée d'achats : 5 paiements en 30 minutes pendant le Black Friday.
+- Dépense annuelle : un abonnement payé une fois par an, plus cher que les dépenses habituelles.
