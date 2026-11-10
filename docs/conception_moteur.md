@@ -5,7 +5,8 @@
 - `Detecteur` définit l'interface d'analyse ; `Signal` est le résultat immuable
   d'un détecteur.
 - `DetecteurHabitudes` partage le contrôle du nombre minimal d'observations
-  entre les détecteurs qui dépendent du comportement passé.
+  et le signal de refus correspondant entre les détecteurs qui dépendent du
+  comportement passé.
 - `ScoreRisque` additionne uniquement les poids actifs, limite le score à 1 et
   applique le seuil inclusif `score >= seuil_alerte`.
 - `Alerte` rassemble le paiement, les signaux déclenchés, le score et les
@@ -45,6 +46,9 @@
   fondés sur les habitudes. Il n'existe donc plus de valeur par défaut `5`
   susceptible de contourner la configuration ; le code qui assemble les
   détecteurs doit lui transmettre la valeur de `config.json`.
+- Le refus lié à un historique trop court est également construit par
+  `DetecteurHabitudes.signal_si_historique_insuffisant`. Les détecteurs
+  réutilisent ainsi le même test et exactement le même signal explicatif.
 - Les données de fraude ne font pas partie des transactions et ne sont donc pas
   accessibles aux détecteurs ou au pipeline.
 

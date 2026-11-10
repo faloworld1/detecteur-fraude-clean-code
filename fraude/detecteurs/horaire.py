@@ -26,8 +26,9 @@ class DetecteurHoraire(DetecteurHabitudes):
     def analyser(
         self, transaction: Transaction, historique: list[Transaction]
     ) -> Signal:
-        if not self.historique_suffisant(historique):
-            return Signal(False, 0.0, "historique insuffisant")
+        signal_historique = self.signal_si_historique_insuffisant(historique)
+        if signal_historique is not None:
+            return signal_historique
 
         periode_transaction = transaction.date_heure.hour // self.HEURES_PAR_PERIODE
         periodes_connues = {

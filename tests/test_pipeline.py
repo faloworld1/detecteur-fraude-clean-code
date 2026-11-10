@@ -191,6 +191,10 @@ def test_detecteur_habitudes_utilise_le_minimum_configure() -> None:
 
     assert not detecteur.historique_suffisant(historique)
     assert detecteur.historique_suffisant(historique + historique)
+    assert detecteur.signal_si_historique_insuffisant(historique) == Signal(
+        False, 0.0, "historique insuffisant"
+    )
+    assert detecteur.signal_si_historique_insuffisant(historique + historique) is None
 
 
 def test_un_detecteur_ne_peut_pas_muter_l_historique_partage() -> None:
