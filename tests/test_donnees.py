@@ -87,7 +87,7 @@ def test_chargeur_ignore_une_ligne_mal_formee(tmp_path):
 CONFIG_TEST = {
     "generateur": {
         "graine": 42,
-        "nombre_clients": 10,
+        "nombre_clients": 30,
         "nombre_transactions": 520,
         "nombre_fraudes": 20,
         "date_debut": "2026-09-01",
@@ -109,10 +109,10 @@ def test_generateur_meme_graine_meme_fichier(tmp_path):
     assert premier.read_text(encoding="utf-8") == second.read_text(encoding="utf-8")
 
 
-def test_generateur_produit_un_fichier_relisible(tmp_path):
+def test_generateur_produit_un_fichier_relisible_avec_les_fraudes(tmp_path):
     transactions, etiquettes = ChargeurCSV().charger(str(generer_fichier(tmp_path)))
-    assert len(transactions) == 500
-    assert not any(etiquettes.values())
+    assert len(transactions) == 520
+    assert sum(etiquettes.values()) == 20
 
 
 def test_generateur_identifiants_uniques(tmp_path):
@@ -131,4 +131,44 @@ def test_generateur_contient_les_habitudes_de_camille(tmp_path):
     camille = [t for t in transactions if t.client == "Camille"]
     assert any(t.montant == 3.30 and t.date_heure.hour == 12 for t in camille)
     assert any(t.montant == 38.00 and t.date_heure.day == 1 for t in camille)
-    
+
+def charger_fichier_genere(dossier):
+    """Génère un fichier puis renvoie les paiements et la liste des fraudes."""
+    transactions, etiquettes = ChargeurCSV().charger(str(generer_fichier(dossier)))
+    fraudes = [t for t in transactions if etiquettes[t.id_transaction]]
+    return transactions, etiquettes, fraudes
+
+
+def test_generateur_refuse_trop_peu_de_clients():
+    config = {"generateur": {**CONFIG_TEST["generateur"], "nombre_clients": 5}}
+    with pytest.raises(ValueError, match="au moins"):
+        GenerateurDonnees(config)
+
+
+def test_camille_a_une_fraude_de_nuit_a_l_etranger(tmp_path):
+    _, _, fraudes = charger_fichier_genere(tmp_path)
+    fraudes_camille = [t for t in fraudes if t.client == "Camille"]
+    assert len(fraudes_camille) == 1
+    assert fraudes_camille[0].pays != "France"
+    assert 2 <= fraudes_camille[0].date_heure.hour < 4
+
+
+def test_fraude_a_l_etranger_dans_un_pays_jamais_visite(tmp_path):
+    transactions, _, fraudes = charger_fichier_genere(tmp_path)
+    for fraude in (f for f in fraudes if f.pays != "France"):
+        autres_paiements_dans_ce_pays = [
+            t for t in transactions
+            if t.client == fraude.client and t.pays == fraude.pays and t.id_transaction != fraude.id_transaction
+        ]
+        assert autres_paiements_dans_ce_pays == []
+
+
+def test_un_pays_etranger_n_est_pas_toujours_une_fraude(tmp_path):
+    transactions, etiquettes, _ = charger_fichier_genere(tmp_path)
+    assert any(t.pays != "France" and not etiquettes[t.id_transaction] for t in transactions)
+
+
+def test_un_gros_montant_n_est_pas_toujours_une_fraude(tmp_path):
+    transactions, etiquettes, fraudes = charger_fichier_genere(tmp_path)
+    assert sum(1 for f in fraudes if f.montant >= 1200) == 4
+    assert any(t.montant >= 1200 and not etiquettes[t.id_transaction] for t in transactions)
