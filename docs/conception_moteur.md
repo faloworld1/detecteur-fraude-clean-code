@@ -41,6 +41,10 @@
   non finis (`NaN`, `+inf`, `-inf`). Sans ce contrôle, les comparaisons avec
   `NaN` peuvent silencieusement rendre le paiement « non suspect » au lieu de
   signaler une donnée invalide.
+- `historique_minimum` est obligatoire dans les constructeurs des détecteurs
+  fondés sur les habitudes. Il n'existe donc plus de valeur par défaut `5`
+  susceptible de contourner la configuration ; le code qui assemble les
+  détecteurs doit lui transmettre la valeur de `config.json`.
 - Les données de fraude ne font pas partie des transactions et ne sont donc pas
   accessibles aux détecteurs ou au pipeline.
 

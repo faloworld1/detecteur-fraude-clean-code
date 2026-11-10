@@ -28,7 +28,7 @@ class DetecteurStatistique(DetecteurHabitudes):
         self,
         ecarts_types_max: float,
         poids: float,
-        historique_minimum: int = 5,
+        historique_minimum: int,
     ) -> None:
         super().__init__(historique_minimum)
         if (

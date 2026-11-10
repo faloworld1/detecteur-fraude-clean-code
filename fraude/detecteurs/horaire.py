@@ -17,7 +17,7 @@ class DetecteurHoraire(DetecteurHabitudes):
     def __init__(
         self,
         poids: float,
-        historique_minimum: int = 5,
+        historique_minimum: int,
     ) -> None:
         super().__init__(historique_minimum)
         valider_poids(poids)
