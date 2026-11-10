@@ -309,6 +309,42 @@ def test_detecteur_statistique_ne_signale_pas_exactement_la_limite_configuree() 
     assert signal == Signal(False, 0.0, "")
 
 
+@pytest.mark.parametrize(
+    "montant",
+    [float("nan"), float("inf"), float("-inf")],
+    ids=["nan", "positif-infini", "negatif-infini"],
+)
+def test_detecteur_statistique_refuse_un_montant_non_fini(montant: float) -> None:
+    historique = [
+        creer_transaction(str(index), datetime(2026, 11, index + 1), montant=10)
+        for index in range(5)
+    ]
+    detecteur = DetecteurStatistique(ecarts_types_max=3, poids=0.4)
+
+    with pytest.raises(ValueError, match="montants doivent etre finis"):
+        detecteur.analyser(
+            creer_transaction("non-fini", datetime(2026, 11, 10), montant=montant),
+            historique,
+        )
+
+
+def test_detecteur_statistique_refuse_un_historique_avec_montant_non_fini() -> None:
+    historique = [
+        creer_transaction(str(index), datetime(2026, 11, index + 1), montant=10)
+        for index in range(4)
+    ]
+    historique.append(
+        creer_transaction("non-fini", datetime(2026, 11, 6), montant=float("nan"))
+    )
+    detecteur = DetecteurStatistique(ecarts_types_max=3, poids=0.4)
+
+    with pytest.raises(ValueError, match="montants doivent etre finis"):
+        detecteur.analyser(
+            creer_transaction("courant", datetime(2026, 11, 10), montant=10),
+            historique,
+        )
+
+
 def test_signaux_et_alertes_sont_immutables() -> None:
     transaction = creer_transaction("t1", datetime(2026, 11, 1))
     signal = Signal(True, 0.5, "raison")

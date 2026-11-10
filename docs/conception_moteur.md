@@ -37,6 +37,10 @@
   la distance à la moyenne doit être supérieure au nombre configuré d'écarts-
   types. Si tous les montants passés sont identiques, tout montant différent
   est signalé, puisque l'écart-type est nul.
+- Le détecteur statistique refuse explicitement les montants non numériques ou
+  non finis (`NaN`, `+inf`, `-inf`). Sans ce contrôle, les comparaisons avec
+  `NaN` peuvent silencieusement rendre le paiement « non suspect » au lieu de
+  signaler une donnée invalide.
 - Les données de fraude ne font pas partie des transactions et ne sont donc pas
   accessibles aux détecteurs ou au pipeline.
 
