@@ -5,6 +5,13 @@ from dataclasses import dataclass
 from fraude.alerte import Alerte
 
 
+def _proportion(partie: int, total: int) -> float:
+    """Divise partie par total, ou renvoie 0.0 quand le total vaut zéro."""
+    if total == 0:
+        return 0.0
+    return partie / total
+
+
 @dataclass(frozen=True)
 class Metriques:
     """Bilan chiffré de la détection, obtenu en comparant les alertes aux étiquettes."""
@@ -25,13 +32,13 @@ class Metriques:
 
     @property
     def precision(self) -> float:
-        """Part des alertes qui sont de vraies fraudes."""
-        return self.trouvees / self.total_alertes
+        """Part des alertes qui sont de vraies fraudes (0.0 s'il n'y a aucune alerte)."""
+        return _proportion(self.trouvees, self.total_alertes)
 
     @property
     def rappel(self) -> float:
-        """Part des vraies fraudes qui ont été signalées."""
-        return self.trouvees / self.total_fraudes
+        """Part des vraies fraudes qui ont été signalées (0.0 s'il n'y a aucune fraude)."""
+        return _proportion(self.trouvees, self.total_fraudes)
 
 
 class Evaluateur:
