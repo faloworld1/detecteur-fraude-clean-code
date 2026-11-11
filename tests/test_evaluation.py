@@ -45,3 +45,10 @@ def test_rapport_console_affiche_les_alertes_et_le_bilan(capsys):
     assert "T1" in affichage
     assert "Fraudes trouvées : 2 sur 3" in affichage
     
+
+def test_aucune_alerte_ni_fraude_ne_provoque_pas_de_division_par_zero():
+    sans_alerte = Evaluateur().evaluer([], ETIQUETTES)
+    sans_rien = Metriques(trouvees=0, total_fraudes=0, total_alertes=0)
+
+    assert sans_alerte.precision == 0.0
+    assert sans_rien.rappel == 0.0
