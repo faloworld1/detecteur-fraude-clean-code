@@ -9,6 +9,7 @@ from fraude.chargeur import ChargeurCSV
 from fraude.detecteurs.base import Detecteur
 from fraude.detecteurs.frequence import DetecteurFrequence
 from fraude.detecteurs.horaire import DetecteurHoraire
+from fraude.detecteurs.lieu import DetecteurLieu
 from fraude.detecteurs.seuil import DetecteurSeuil
 from fraude.detecteurs.statistique import DetecteurStatistique
 from fraude.evaluation import Evaluateur
@@ -33,6 +34,8 @@ def _creer_frequence(reglages: dict, historique_minimum: int) -> Detecteur:
 def _creer_horaire(reglages: dict, historique_minimum: int) -> Detecteur:
     return DetecteurHoraire(reglages["poids"], historique_minimum)
 
+def _creer_lieu(reglages: dict, historique_minimum: int) -> Detecteur:
+    return DetecteurLieu(reglages["poids"], historique_minimum)
 
 def _creer_statistique(reglages: dict, historique_minimum: int) -> Detecteur:
     return DetecteurStatistique(reglages["ecarts_types_max"], reglages["poids"], historique_minimum)
@@ -43,6 +46,7 @@ FABRIQUES_DETECTEURS = {
     "seuil": _creer_seuil,
     "frequence": _creer_frequence,
     "horaire": _creer_horaire,
+    "lieu": _creer_lieu,
     "statistique": _creer_statistique,
 }
 
