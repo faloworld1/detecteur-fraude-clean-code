@@ -8,6 +8,15 @@ from fraude.detecteurs.habitudes import DetecteurHabitudes
 from fraude.transaction import Transaction
 
 
+def _montant_est_fini(montant: float) -> bool:
+    """Écarte les valeurs non numériques et non finies avant tout calcul statistique."""
+    return (
+        isinstance(montant, (int, float))
+        and not isinstance(montant, bool)
+        and isfinite(montant)
+    )
+
+
 class DetecteurStatistique(DetecteurHabitudes):
     """Signale un montant situé à plus de N écarts-types de la moyenne passée.
 
@@ -19,7 +28,7 @@ class DetecteurStatistique(DetecteurHabitudes):
         self,
         ecarts_types_max: float,
         poids: float,
-        historique_minimum: int = 5,
+        historique_minimum: int,
     ) -> None:
         super().__init__(historique_minimum)
         if (
@@ -36,10 +45,16 @@ class DetecteurStatistique(DetecteurHabitudes):
     def analyser(
         self, transaction: Transaction, historique: list[Transaction]
     ) -> Signal:
-        if not self.historique_suffisant(historique):
-            return Signal(False, 0.0, "historique insuffisant")
+        signal_historique = self.signal_si_historique_insuffisant(historique)
+        if signal_historique is not None:
+            return signal_historique
 
         montants = [paiement.montant for paiement in historique]
+        if not _montant_est_fini(transaction.montant) or not all(
+            _montant_est_fini(montant) for montant in montants
+        ):
+            raise ValueError("Les montants doivent etre finis.")
+
         moyenne = fmean(montants)
         ecart_type = pstdev(montants)
         distance = abs(transaction.montant - moyenne)

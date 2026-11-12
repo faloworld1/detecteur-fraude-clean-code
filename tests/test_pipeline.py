@@ -191,6 +191,10 @@ def test_detecteur_habitudes_utilise_le_minimum_configure() -> None:
 
     assert not detecteur.historique_suffisant(historique)
     assert detecteur.historique_suffisant(historique + historique)
+    assert detecteur.signal_si_historique_insuffisant(historique) == Signal(
+        False, 0.0, "historique insuffisant"
+    )
+    assert detecteur.signal_si_historique_insuffisant(historique + historique) is None
 
 
 def test_un_detecteur_ne_peut_pas_muter_l_historique_partage() -> None:
@@ -219,7 +223,7 @@ def test_detecteur_horaire_compare_les_blocs_de_six_heures() -> None:
         creer_transaction(str(index), datetime(2026, 11, 1, 8 + index % 4))
         for index in range(5)
     ]
-    detecteur = DetecteurHoraire(poids=0.3)
+    detecteur = DetecteurHoraire(poids=0.3, historique_minimum=5)
 
     signal_inhabituel = detecteur.analyser(
         creer_transaction("nuit", datetime(2026, 11, 2, 2)), historique
@@ -282,7 +286,9 @@ def test_detecteur_statistique_ne_signale_pas_un_montant_conforme() -> None:
         creer_transaction(str(index), datetime(2026, 11, index + 1), montant=10)
         for index in range(5)
     ]
-    detecteur = DetecteurStatistique(ecarts_types_max=3, poids=0.4)
+    detecteur = DetecteurStatistique(
+        ecarts_types_max=3, poids=0.4, historique_minimum=5
+    )
 
     signal = detecteur.analyser(
         creer_transaction("habituel", datetime(2026, 11, 10), montant=10),
@@ -307,6 +313,46 @@ def test_detecteur_statistique_ne_signale_pas_exactement_la_limite_configuree() 
     )
 
     assert signal == Signal(False, 0.0, "")
+
+
+@pytest.mark.parametrize(
+    "montant",
+    [float("nan"), float("inf"), float("-inf")],
+    ids=["nan", "positif-infini", "negatif-infini"],
+)
+def test_detecteur_statistique_refuse_un_montant_non_fini(montant: float) -> None:
+    historique = [
+        creer_transaction(str(index), datetime(2026, 11, index + 1), montant=10)
+        for index in range(5)
+    ]
+    detecteur = DetecteurStatistique(
+        ecarts_types_max=3, poids=0.4, historique_minimum=5
+    )
+
+    with pytest.raises(ValueError, match="montants doivent etre finis"):
+        detecteur.analyser(
+            creer_transaction("non-fini", datetime(2026, 11, 10), montant=montant),
+            historique,
+        )
+
+
+def test_detecteur_statistique_refuse_un_historique_avec_montant_non_fini() -> None:
+    historique = [
+        creer_transaction(str(index), datetime(2026, 11, index + 1), montant=10)
+        for index in range(4)
+    ]
+    historique.append(
+        creer_transaction("non-fini", datetime(2026, 11, 6), montant=float("nan"))
+    )
+    detecteur = DetecteurStatistique(
+        ecarts_types_max=3, poids=0.4, historique_minimum=5
+    )
+
+    with pytest.raises(ValueError, match="montants doivent etre finis"):
+        detecteur.analyser(
+            creer_transaction("courant", datetime(2026, 11, 10), montant=10),
+            historique,
+        )
 
 
 def test_signaux_et_alertes_sont_immutables() -> None:

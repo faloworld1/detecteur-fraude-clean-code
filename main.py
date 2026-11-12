@@ -1,1 +1,119 @@
 """Partie C — Point de lancement en ligne de commande. Voir CONTRAT.md, section 11."""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from fraude.chargeur import ChargeurCSV
+from fraude.detecteurs.base import Detecteur
+from fraude.detecteurs.frequence import DetecteurFrequence
+from fraude.detecteurs.horaire import DetecteurHoraire
+from fraude.detecteurs.seuil import DetecteurSeuil
+from fraude.detecteurs.statistique import DetecteurStatistique
+from fraude.evaluation import Evaluateur
+from fraude.generateur import GenerateurDonnees
+from fraude.pipeline import Pipeline
+from fraude.rapports.console import RapportConsole
+from fraude.score import ScoreRisque
+
+CHEMIN_CONFIG = "config.json"
+
+
+# ---------- Fabrication des détecteurs à partir de config.json ----------
+
+def _creer_seuil(reglages: dict, historique_minimum: int) -> Detecteur:
+    return DetecteurSeuil(reglages["seuil"], reglages["poids"])
+
+
+def _creer_frequence(reglages: dict, historique_minimum: int) -> Detecteur:
+    return DetecteurFrequence(reglages["nombre_max"], reglages["fenetre_minutes"], reglages["poids"])
+
+
+def _creer_horaire(reglages: dict, historique_minimum: int) -> Detecteur:
+    return DetecteurHoraire(reglages["poids"], historique_minimum)
+
+
+def _creer_statistique(reglages: dict, historique_minimum: int) -> Detecteur:
+    return DetecteurStatistique(reglages["ecarts_types_max"], reglages["poids"], historique_minimum)
+
+
+# Ajouter un détecteur = écrire sa petite fonction et l'ajouter ici, sans toucher au reste.
+FABRIQUES_DETECTEURS = {
+    "seuil": _creer_seuil,
+    "frequence": _creer_frequence,
+    "horaire": _creer_horaire,
+    "statistique": _creer_statistique,
+}
+
+
+def construire_detecteurs(config: dict, version: str) -> list[Detecteur]:
+    """Crée les détecteurs listés pour cette version dans config.json."""
+    versions = config["detecteurs_par_version"]
+    if version not in versions:
+        raise ValueError(f"Version inconnue : {version} (versions possibles : {', '.join(versions)})")
+
+    detecteurs = []
+    for nom in versions[version]:
+        if nom not in FABRIQUES_DETECTEURS:
+            raise ValueError(f"Le détecteur « {nom} » n'est pas encore disponible.")
+        fabrique = FABRIQUES_DETECTEURS[nom]
+        detecteurs.append(fabrique(config["detecteurs"][nom], config["historique_minimum"]))
+    return detecteurs
+
+
+# ---------- Les actions du programme ----------
+
+def lancer_analyse(config: dict, chemin_fichier: str, version: str) -> None:
+    """Charge les paiements, les analyse, évalue le résultat et affiche le rapport."""
+    transactions, etiquettes = ChargeurCSV().charger(chemin_fichier)
+    pipeline = Pipeline(construire_detecteurs(config, version), ScoreRisque(config["seuil_alerte"]))
+    alertes = pipeline.analyser_tout(transactions)
+    metriques = Evaluateur().evaluer(alertes, etiquettes)
+    RapportConsole().ecrire(alertes, metriques)
+
+
+def generer_donnees(config: dict) -> None:
+    """Fabrique le fichier de paiements fictifs avec le générateur."""
+    chemin = config["fichiers"]["paiements"]
+    GenerateurDonnees(config).generer(chemin)
+    print(f"Fichier de paiements créé : {chemin}")
+
+
+# ---------- Lecture de la ligne de commande ----------
+
+def charger_config(chemin: str) -> dict:
+    """Lit les réglages du projet."""
+    with Path(chemin).open(encoding="utf-8") as fichier:
+        return json.load(fichier)
+
+
+def lire_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
+    """Comprend les options tapées après « python main.py »."""
+    lecteur = argparse.ArgumentParser(description="Détecteur de paiements suspects.")
+    lecteur.add_argument("--fichier", help="fichier CSV de paiements à analyser")
+    lecteur.add_argument("--version", default="v1", help="version des détecteurs : v1 ou v2")
+    lecteur.add_argument("--generer", action="store_true", help="fabriquer le fichier de paiements")
+    lecteur.add_argument("--demo", action="store_true", help="ouvrir le menu de démonstration")
+    return lecteur.parse_args(arguments)
+
+
+def main(arguments: list[str] | None = None) -> None:
+    """Lance l'action demandée et affiche un message clair en cas d'erreur."""
+    options = lire_arguments(arguments)
+    try:
+        config = charger_config(CHEMIN_CONFIG)
+        if options.generer:
+            generer_donnees(config)
+        elif options.demo:
+            print("Le menu de démonstration arrive avec la v2.")
+        else:
+            chemin_fichier = options.fichier or config["fichiers"]["paiements"]
+            lancer_analyse(config, chemin_fichier, options.version)
+    except (FileNotFoundError, ValueError) as erreur:
+        print(f"Erreur : {erreur}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
