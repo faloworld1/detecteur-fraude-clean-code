@@ -14,8 +14,9 @@ class DetecteurLieu(DetecteurHabitudes):
         self._poids = poids
 
     def analyser(self, transaction: Transaction, historique: list[Transaction]) -> Signal:
-        if not self.historique_suffisant(historique):
-            return Signal(False, 0.0, "historique insuffisant")
+        signal_historique = self.signal_si_historique_insuffisant(historique)
+        if signal_historique is not None:
+            return signal_historique
         pays_connus = {paiement.pays for paiement in historique}
         if transaction.pays not in pays_connus:
             return Signal(True, self._poids, "pays jamais visité par le client")
