@@ -1,15 +1,22 @@
 # Détecteur de fraude — Projet Programmation épurée (M2 BIDABI)
 
-> Squelette à compléter. Les sections marquées (A) ou (C) sont rédigées par la partie indiquée, puis relues par tout le groupe.
-
 ## Le besoin
 
 Repérer automatiquement les paiements suspects qu'une personne ne peut pas vérifier à la main, en limitant les fausses alertes.
 Le programme ne prouve jamais une fraude : il signale ce qu'un humain doit vérifier, et il explique pourquoi.
 
 ## Fonctionnalités
-
-- …
+- **Générer des données de test** : fabrique un fichier de 5 000 paiements fictifs, dont 20 fraudes, toujours identique grâce à une graine fixe (`--generer`).
+- **Analyser un fichier de paiements** : chaque paiement passe devant plusieurs détecteurs, qui comparent le paiement aux habitudes du client.
+- **Cinq détecteurs** :
+  - **seuil** : montant au-dessus d'une limite ;
+  - **fréquence** : trop de paiements en peu de temps ;
+  - **horaire** : heure inhabituelle pour ce client ;
+  - **lieu** : pays où le client n'a jamais payé ;
+  - **statistique** : montant très éloigné des habitudes du client.
+- **Deux versions** : la v1 utilise les détecteurs seuil et fréquence, la v2 les cinq (`--version v1` ou `--version v2`).
+- **Une alerte par paiement suspect**, avec un score de risque et l'explication de toutes ses raisons. Un paiement devient une alerte seulement si son score atteint le seuil d'alerte réglé dans `config.json`.
+- **Un bilan de la détection** : fraudes trouvées, fraudes manquées, fausses alertes, précision et rappel.
 
 ## Prérequis et installation (A)
 **Prérequis**
@@ -69,15 +76,16 @@ python main.py --generer
 
 **Le fichier d'exemple** : `data/exemple.csv` contient 27 paiements écrits à la main. Il sert aux tests et au développement.
 
-## Choix techniques
+## Choix techniques ( B) 
 
 - Architecture : voir `CONTRAT.md` et la documentation de conception.
 - …
 
 ## Répartition du travail
-
 | Partie | Membre | Contenu |
 |---|---|---|
-| A — Données et détecteurs à règles | … | … |
-| B — Moteur | … | … |
-| C — Résultats et démo | … | … |
+| A — Données et détecteurs à règles | Awatif | Classe `Transaction`, chargeur CSV, générateur de données (paiements, fraudes, achats honnêtes inhabituels), détecteurs seuil, fréquence et lieu, sections « Installation » et « Données » du README |
+| B — Moteur | Ibrahima | Classe mère `Detecteur` et `Signal`, base `DetecteurHabitudes`, pipeline, score de risque, alerte, détecteurs horaire et statistique, documentation de conception |
+| C — Résultats et démo | Nabiha | Liste des types de fraudes, `main.py`, évaluation, rapports, menu de démonstration, démo |
+
+**Travail commun** : le contrat entre les parties (`CONTRAT.md`), la configuration, l'intégration des trois parties, et une relecture croisée du code (A relit C, B relit A, C relit B).
