@@ -14,6 +14,7 @@ from fraude.detecteurs.seuil import DetecteurSeuil
 from fraude.detecteurs.statistique import DetecteurStatistique
 from fraude.evaluation import Evaluateur
 from fraude.generateur import GenerateurDonnees
+from fraude.menu_demo import MenuDemo
 from fraude.pipeline import Pipeline
 from fraude.rapports.base import Rapport
 from fraude.rapports.console import RapportConsole
@@ -21,6 +22,7 @@ from fraude.rapports.export_csv import RapportCSV
 from fraude.score import ScoreRisque
 
 CHEMIN_CONFIG = "config.json"
+VERSION_DEMO = "v2"
 
 
 # ---------- Fabrication des détecteurs à partir de config.json ----------
@@ -83,6 +85,13 @@ def lancer_analyse(config: dict, chemin_fichier: str, version: str) -> None:
     print(f"Alertes exportées dans : {chemin_export}")
 
 
+def lancer_demo(config: dict) -> None:
+    """Ouvre le menu de démo : le public compose un paiement de Camille, analysé par la v2."""
+    transactions, _ = ChargeurCSV().charger(config["fichiers"]["paiements"])
+    pipeline = Pipeline(construire_detecteurs(config, VERSION_DEMO), ScoreRisque(config["seuil_alerte"]))
+    MenuDemo(config["demo"], pipeline, transactions).lancer()
+
+
 def generer_donnees(config: dict) -> None:
     """Fabrique le fichier de paiements fictifs avec le générateur."""
     chemin = config["fichiers"]["paiements"]
@@ -116,7 +125,7 @@ def main(arguments: list[str] | None = None) -> None:
         if options.generer:
             generer_donnees(config)
         elif options.demo:
-            print("Le menu de démonstration arrive avec la v2.")
+            lancer_demo(config)
         else:
             chemin_fichier = options.fichier or config["fichiers"]["paiements"]
             lancer_analyse(config, chemin_fichier, options.version)
