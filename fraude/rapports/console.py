@@ -1,4 +1,5 @@
 """Partie C — RapportConsole, en texte simple. Voir CONTRAT.md, section 10."""
+
 from fraude.alerte import Alerte
 from fraude.evaluation import Metriques
 from fraude.rapports.base import Rapport
@@ -30,4 +31,3 @@ class RapportConsole(Rapport):
         print(f"Fausses alertes : {metriques.fausses_alertes}")
         print(f"Précision : {metriques.precision:.0%}")
         print(f"Rappel : {metriques.rappel:.0%}")
-        
