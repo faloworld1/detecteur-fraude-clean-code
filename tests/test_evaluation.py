@@ -1,5 +1,8 @@
-"""Partie C — Tests de l'évaluation et des rapports (console et CSV)."""
+"""Tests de la Partie C : évaluation et rapport dans la console."""
+
 from datetime import datetime
+
+import pytest
 
 from fraude.alerte import Alerte
 from fraude.detecteurs.base import Signal
@@ -44,7 +47,7 @@ def test_rapport_console_affiche_les_alertes_et_le_bilan(capsys):
     affichage = capsys.readouterr().out
     assert "T1" in affichage
     assert "Fraudes trouvées : 2 sur 3" in affichage
-    
+
 
 def test_aucune_alerte_ni_fraude_ne_provoque_pas_de_division_par_zero():
     sans_alerte = Evaluateur().evaluer([], ETIQUETTES)
@@ -52,3 +55,8 @@ def test_aucune_alerte_ni_fraude_ne_provoque_pas_de_division_par_zero():
 
     assert sans_alerte.precision == 0.0
     assert sans_rien.rappel == 0.0
+
+
+def test_une_alerte_sans_etiquette_donne_une_erreur_claire():
+    with pytest.raises(ValueError, match="sans étiquette : T99"):
+        Evaluateur().evaluer([creer_alerte("T99")], ETIQUETTES)

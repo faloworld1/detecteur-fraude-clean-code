@@ -46,12 +46,22 @@ class Evaluateur:
 
     def evaluer(self, alertes: list[Alerte], etiquettes: dict[str, bool]) -> Metriques:
         """Compte les fraudes, les alertes et les bonnes alertes."""
+        self._verifier_etiquettes(alertes, etiquettes)
         total_fraudes = sum(1 for est_fraude in etiquettes.values() if est_fraude)
-        trouvees = sum(
-            1 for alerte in alertes if etiquettes.get(alerte.transaction.id_transaction, False)
-        )
+        trouvees = sum(1 for alerte in alertes if etiquettes[alerte.transaction.id_transaction])
         return Metriques(
             trouvees=trouvees,
             total_fraudes=total_fraudes,
             total_alertes=len(alertes),
         )
+
+    @staticmethod
+    def _verifier_etiquettes(alertes: list[Alerte], etiquettes: dict[str, bool]) -> None:
+        """Refuse une alerte sans étiquette : c'est le signe d'un problème ailleurs."""
+        sans_etiquette = [
+            alerte.transaction.id_transaction
+            for alerte in alertes
+            if alerte.transaction.id_transaction not in etiquettes
+        ]
+        if sans_etiquette:
+            raise ValueError(f"Alertes sans étiquette : {', '.join(sans_etiquette)}")
