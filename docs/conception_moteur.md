@@ -1,5 +1,98 @@
 # Conception du moteur (Partie B)
 
+## Diagramme UML
+
+```mermaid
+classDiagram
+    class Transaction {
+        <<dataclass gelée>>
+        +str id_transaction
+        +str client
+        +float montant
+        +datetime date_heure
+        +str ville
+        +str pays
+    }
+
+    class Signal {
+        <<dataclass gelée>>
+        +bool declenche
+        +float poids
+        +str raison
+    }
+
+    class Detecteur {
+        <<abstrait>>
+        +analyser(transaction, historique) Signal
+    }
+
+    class DetecteurHabitudes {
+        +int historique_minimum
+        +historique_suffisant(historique) bool
+        +signal_si_historique_insuffisant(historique) Optional~Signal~
+    }
+
+    class DetecteurSeuil {
+        +analyser(transaction, historique) Signal
+    }
+
+    class DetecteurFrequence {
+        +analyser(transaction, historique) Signal
+    }
+
+    class DetecteurHoraire {
+        +analyser(transaction, historique) Signal
+    }
+
+    class DetecteurLieu {
+        +analyser(transaction, historique) Signal
+    }
+
+    class DetecteurStatistique {
+        +analyser(transaction, historique) Signal
+    }
+
+    class ScoreRisque {
+        +float seuil_alerte
+        +calculer(signaux) float
+        +est_alerte(score) bool
+    }
+
+    class Pipeline {
+        -tuple detecteurs
+        -ScoreRisque score
+        +analyser_tout(transactions) list~Alerte~
+        +analyser_transaction(transaction, historique) Optional~Alerte~
+    }
+
+    class Alerte {
+        <<dataclass gelée>>
+        +Transaction transaction
+        +tuple~Signal~ signaux
+        +float score
+        +str explication
+    }
+
+    Detecteur <|-- DetecteurHabitudes
+    Detecteur <|-- DetecteurSeuil
+    Detecteur <|-- DetecteurFrequence
+    DetecteurHabitudes <|-- DetecteurHoraire
+    DetecteurHabitudes <|-- DetecteurLieu
+    DetecteurHabitudes <|-- DetecteurStatistique
+    Pipeline "1" o-- "0..*" Detecteur : exécute
+    Pipeline --> ScoreRisque : délègue le score
+    Pipeline ..> Alerte : produit
+    Detecteur ..> Signal : renvoie
+    DetecteurHabitudes ..> Signal : renvoie si historique insuffisant
+    Alerte --> Transaction : concerne
+    Alerte --> Signal : regroupe
+```
+
+`DetecteurSeuil` et `DetecteurFrequence` sont les détecteurs de la v1.
+`DetecteurHoraire`, `DetecteurLieu` et `DetecteurStatistique` complètent la v2.
+Le pipeline ne dépend que de l'interface abstraite `Detecteur`, ce qui permet
+d'ajouter un détecteur sans modifier son orchestration.
+
 ## Responsabilités
 
 - `Detecteur` définit l'interface d'analyse ; `Signal` est le résultat immuable

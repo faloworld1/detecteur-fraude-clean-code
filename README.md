@@ -76,10 +76,16 @@ python main.py --generer
 
 **Le fichier d'exemple** : `data/exemple.csv` contient 27 paiements écrits à la main. Il sert aux tests et au développement.
 
-## Choix techniques ( B) 
+## Choix techniques (B)
 
-- Architecture : voir `CONTRAT.md` et la documentation de conception.
-- …
+- **Détecteurs interchangeables** : tous respectent le contrat `analyser(transaction, historique)` et renvoient un `Signal`. Le pipeline les exécute sans connaître leurs règles concrètes.
+- **Historique sans fuite d'information** : chaque paiement est analysé avec les paiements antérieurs du même client uniquement. Les paiements simultanés ne s'influencent pas.
+- **Une alerte expliquée** : les poids des signaux déclenchés sont additionnés, plafonnés à 1, puis comparés au seuil configuré. Le score est un indice, pas une probabilité ; l'alerte regroupe les raisons utiles à la vérification humaine.
+- **Règles partagées** : `DetecteurHabitudes` centralise le minimum d'historique et le signal renvoyé quand il manque des observations.
+- **Responsabilités séparées** : le pipeline orchestre, `ScoreRisque` calcule le score, `Alerte` rassemble les explications et l'évaluateur compare les alertes aux étiquettes.
+
+Le diagramme UML et le détail des choix sont présentés dans la
+[documentation de conception du moteur](docs/conception_moteur.md).
 
 ## Répartition du travail
 | Partie | Membre | Contenu |
