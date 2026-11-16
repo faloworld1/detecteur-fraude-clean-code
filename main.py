@@ -15,7 +15,9 @@ from fraude.detecteurs.statistique import DetecteurStatistique
 from fraude.evaluation import Evaluateur
 from fraude.generateur import GenerateurDonnees
 from fraude.pipeline import Pipeline
+from fraude.rapports.base import Rapport
 from fraude.rapports.console import RapportConsole
+from fraude.rapports.export_csv import RapportCSV
 from fraude.score import ScoreRisque
 
 CHEMIN_CONFIG = "config.json"
@@ -69,12 +71,16 @@ def construire_detecteurs(config: dict, version: str) -> list[Detecteur]:
 # ---------- Les actions du programme ----------
 
 def lancer_analyse(config: dict, chemin_fichier: str, version: str) -> None:
-    """Charge les paiements, les analyse, évalue le résultat et affiche le rapport."""
+    """Charge les paiements, les analyse, évalue le résultat et produit les rapports."""
     transactions, etiquettes = ChargeurCSV().charger(chemin_fichier)
     pipeline = Pipeline(construire_detecteurs(config, version), ScoreRisque(config["seuil_alerte"]))
     alertes = pipeline.analyser_tout(transactions)
     metriques = Evaluateur().evaluer(alertes, etiquettes)
-    RapportConsole().ecrire(alertes, metriques)
+    chemin_export = config["fichiers"]["alertes"]
+    rapports: list[Rapport] = [RapportConsole(), RapportCSV(chemin_export)]
+    for rapport in rapports:
+        rapport.ecrire(alertes, metriques)
+    print(f"Alertes exportées dans : {chemin_export}")
 
 
 def generer_donnees(config: dict) -> None:
