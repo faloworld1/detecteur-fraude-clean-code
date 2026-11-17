@@ -145,13 +145,17 @@ def test_generateur_refuse_trop_peu_de_clients():
         GenerateurDonnees(config)
 
 
-def test_camille_a_une_fraude_de_nuit_a_l_etranger(tmp_path):
-    _, _, fraudes = charger_fichier_genere(tmp_path)
-    fraudes_camille = [t for t in fraudes if t.client == "Camille"]
-    assert len(fraudes_camille) == 1
-    assert fraudes_camille[0].pays != "France"
-    assert 2 <= fraudes_camille[0].date_heure.hour < 4
+def test_camille_ne_paie_jamais_la_nuit_ni_a_l_etranger(tmp_path):
+    transactions, _, _ = charger_fichier_genere(tmp_path)
+    paiements_camille = [t for t in transactions if t.client == "Camille"]
+    assert all(t.pays == "France" for t in paiements_camille)
+    assert all(t.date_heure.hour >= 6 for t in paiements_camille)
 
+
+def test_quatre_fraudes_de_nuit_a_l_etranger(tmp_path):
+    _, _, fraudes = charger_fichier_genere(tmp_path)
+    fraudes_de_nuit = [f for f in fraudes if f.pays != "France" and 2 <= f.date_heure.hour < 4]
+    assert len(fraudes_de_nuit) == 4
 
 def test_fraude_a_l_etranger_dans_un_pays_jamais_visite(tmp_path):
     transactions, _, fraudes = charger_fichier_genere(tmp_path)
