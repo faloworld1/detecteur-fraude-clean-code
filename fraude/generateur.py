@@ -49,7 +49,7 @@ ACHATS_BLACK_FRIDAY, DUREE_BLACK_FRIDAY_MINUTES = 5, 30
 MONTANT_ABONNEMENT_ANNUEL = 120.0
 PAIEMENTS_PAR_VOYAGE = 3
 NOMBRE_CLIENTS_HONNETES_INHABITUELS = len(PAYS_ETRANGERS) + 4   # voyageurs + ordinateur, soirée, Black Friday, abonnement
-NOMBRE_VICTIMES = NOMBRE_FRAUDES_A + NOMBRE_RAFALES_B + (NOMBRE_FRAUDES_C - 1) + NOMBRE_FRAUDES_D + NOMBRE_FRAUDES_E
+NOMBRE_VICTIMES = NOMBRE_FRAUDES_A + NOMBRE_RAFALES_B + NOMBRE_FRAUDES_C + NOMBRE_FRAUDES_D + NOMBRE_FRAUDES_E
 NOMBRE_MINIMUM_CLIENTS = 1 + NOMBRE_CLIENTS_HONNETES_INHABITUELS + NOMBRE_VICTIMES   # 1 = Camille
 
 
@@ -176,21 +176,25 @@ class GenerateurDonnees:
 
     def _generer_fraudes(self, victimes_possibles: list[ProfilClient],
                          normaux: list[Transaction]) -> list[Transaction]:
-        """Les 20 fraudes des types A à E, chaque victime n'ayant qu'un seul type de fraude."""
+        """Les 20 fraudes des types A à E, chaque victime n'ayant qu'un seul type de fraude.
+
+        Camille n'est victime d'aucune fraude : son historique doit rester fidèle à ses
+        habitudes, sinon une fraude passée inaperçue deviendrait une « habitude »
+        et fausserait le menu de démo.
+        """
         restantes = list(victimes_possibles)
         victimes_a = self._retirer(restantes, sorted(restantes, key=lambda c: c.montant_moyen)[:NOMBRE_FRAUDES_A])
         victimes_d = self._retirer(restantes, self._clients_au_plus_long_historique(restantes, normaux)[:NOMBRE_FRAUDES_D])
         victimes_b = self._retirer(restantes, restantes[:NOMBRE_RAFALES_B])
-        victimes_c = self._retirer(restantes, restantes[:NOMBRE_FRAUDES_C - 1])
+        victimes_c = self._retirer(restantes, restantes[:NOMBRE_FRAUDES_C])
         victimes_e = self._retirer(restantes, restantes[:NOMBRE_FRAUDES_E])
 
         fraudes = [self._fraude_gros_achat(client) for client in victimes_a]
         for client in victimes_b:
             fraudes += self._fraude_rafale(client)
-        noms_c = [CAMILLE] + [client.nom for client in victimes_c]
-        for numero, nom in enumerate(noms_c):
+        for numero, client in enumerate(victimes_c):
             pays, ville = PAYS_ETRANGERS[numero % len(PAYS_ETRANGERS)]
-            fraudes.append(self._fraude_test_de_nuit(nom, pays, ville))
+            fraudes.append(self._fraude_test_de_nuit(client.nom, pays, ville))
         fraudes += [self._fraude_discrete(client) for client in victimes_d]
         fraudes += [self._paiement_ordinaire(client) for client in victimes_e]   # type E : imite les habitudes
         return fraudes
