@@ -45,15 +45,59 @@ Le fichier `requirements-bonus.txt` contient des bibliothèques facultatives, ut
 
 
 
-## Utilisation (C)
+## Utilisation et démo (C)
 
-```
-python main.py --generer
-python main.py --fichier data/transactions.csv --version v1
-python main.py --fichier data/transactions.csv --version v2
-python main.py --demo
-pytest
-```
+Toutes les commandes se lancent depuis le dossier du projet, avec l'environnement virtuel activé
+(`source .venv/bin/activate`).
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `python main.py --generer` | Fabrique `data/transactions.csv` (5 000 paiements fictifs, 20 fraudes, graine fixe). |
+| `python main.py --version v1` | Analyse `data/transactions.csv` avec les détecteurs de la v1 (seuil, fréquence). |
+| `python main.py --version v2` | Même analyse avec les cinq détecteurs de la v2. |
+| `python main.py --fichier data/exemple.csv --version v2` | Analyse un autre fichier, ici le petit fichier de 27 paiements. |
+| `python main.py --bilan` | Lance la v1 puis la v2 sur les mêmes paiements et compare les résultats côte à côte. |
+| `python main.py --demo` | Ouvre le menu de démonstration. |
+| `pytest` | Lance tous les tests automatisés. |
+
+### Ce que le programme affiche
+
+L'analyse affiche chaque alerte avec son score et ses raisons, puis le bilan : fraudes trouvées,
+fraudes manquées, fausses alertes, précision et rappel. Les alertes sont aussi écrites dans
+`resultats/alertes.csv` (fichier recréé à chaque lancement, non versionné).
+
+Exemple avec `python main.py --bilan --fichier data/exemple.csv` :
+
+Les résultats sont toujours les mêmes, car les données sont produites avec une graine fixe.
+
+### Le menu de démonstration
+
+`python main.py --demo` fait composer au public un paiement pour Camille, la cliente fictive :
+
+1. trois questions numérotées : le montant (2 €, 45 €, 1 500 €), l'heure (14 h, 20 h, 3 h du matin)
+   et le lieu (Paris, autre ville de France, pays étranger jamais visité) ;
+2. on tape `1`, `2` ou `3` ; un autre choix est redemandé, sans arrêter le programme ;
+3. appuyer seulement sur Entrée choisit la combinaison de secours (2 € à 3 h du matin à l'étranger) ;
+4. le paiement est daté du 01/12/2026, après tout l'historique de Camille, puis analysé par la v2 ;
+5. le verdict s'affiche avec ses raisons.
+
+Les choix du menu, la date et la combinaison de secours se règlent dans la section `"demo"` de
+`config.json`, sans toucher au code.
+
+### En cas d'erreur
+
+Un fichier introuvable, une version inconnue ou une configuration incorrecte affichent un message
+clair commençant par `Erreur :`, au lieu d'un plantage.
+
+### Déroulé de la démo en soutenance (4 min)
+
+| Étape | Commande |
+|---|---|
+| 1. L'accroche : le profil de Camille | aucune |
+| 2. Le pari silencieux : trois paiements de Camille (T001, T010, T011 de `data/exemple.csv`) | aucune |
+| 3. Le détecteur explique ses alertes | `python main.py --fichier data/exemple.csv --version v2` |
+| 4. À vous de jouer : le public compose un paiement | `python main.py --demo` |
+| 5. Le bilan v1 / v2 | `python main.py --bilan` |
 
 ## Les données (A)
 
