@@ -46,18 +46,22 @@ class MenuDemo:
     # ---------- Ce que le menu fait ----------
 
     def lancer(self) -> Alerte | None:
-        """Pose les trois questions, crée le paiement, puis affiche le verdict."""
+        """Fait composer le paiement par le public, puis affiche le verdict du pipeline."""
+        paiement = self.composer_paiement()
+        self._afficher("Analyse en cours…")
+        alerte = self._pipeline.analyser_transaction(paiement, self._historique)
+        self._afficher_verdict(alerte)
+        return alerte
+
+    def composer_paiement(self) -> Transaction:
+        """Pose les trois questions et renvoie le paiement composé par le public."""
         self._afficher("À vous de jouer ! Composez un paiement pour Camille :")
         self._afficher("un montant, une heure et un lieu. Notre détecteur va-t-il le repérer ?")
         montant = self.montants[self._demander("Montant", [_libelle_montant(m) for m in self.montants], 0)]
         heure = self.heures[self._demander("Heure", self.heures, 1)]
         lieu = self.lieux[self._demander("Lieu", [lieu.libelle for lieu in self.lieux], 2)]
-
         self._afficher(f"\nPaiement créé : {_libelle_montant(montant)} — {heure} — {lieu.libelle}")
-        self._afficher("Analyse en cours…")
-        alerte = self.analyser(montant, heure, lieu)
-        self._afficher_verdict(alerte)
-        return alerte
+        return self._creer_paiement(montant, heure, lieu)
 
     def analyser(self, montant: float, heure: str, lieu: Lieu) -> Alerte | None:
         """Crée le paiement de démo et le fait analyser par le pipeline, avec l'historique antérieur."""

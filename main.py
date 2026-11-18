@@ -14,6 +14,7 @@ from fraude.detecteurs.lieu import DetecteurLieu
 from fraude.detecteurs.seuil import DetecteurSeuil
 from fraude.detecteurs.statistique import DetecteurStatistique
 from fraude.evaluation import Evaluateur, Metriques
+from fraude.examen import Examinateur
 from fraude.generateur import GenerateurDonnees
 from fraude.menu_demo import MenuDemo
 from fraude.pipeline import Pipeline
@@ -75,6 +76,11 @@ def construire_detecteurs(config: dict, version: str) -> list[Detecteur]:
     return detecteurs
 
 
+def construire_detecteurs_nommes(config: dict, version: str) -> dict[str, Detecteur]:
+    """Les détecteurs d'une version, avec le nom qu'ils portent dans config.json."""
+    return dict(zip(config["detecteurs_par_version"][version], construire_detecteurs(config, version)))
+
+
 def construire_pipeline(config: dict, version: str) -> Pipeline:
     """Assemble le pipeline d'une version avec le seuil d'alerte de config.json."""
     return Pipeline(construire_detecteurs(config, version), ScoreRisque(config["seuil_alerte"]))
@@ -112,9 +118,24 @@ def lancer_bilan(config: dict, chemin_fichier: str) -> None:
 
 
 def lancer_demo(config: dict) -> None:
-    """Ouvre le menu de démo : le public compose un paiement de Camille, analysé par la v2."""
+    """Ouvre le menu de démo : le public compose un paiement de Camille, analysé par la v2.
+
+    Avec la bibliothèque rich, le verdict s'affiche dans l'interface « FRAUDE » ;
+    sans elle, le menu en texte simple suffit.
+    """
     transactions, _ = ChargeurCSV().charger(config["fichiers"]["paiements"])
-    MenuDemo(config["demo"], construire_pipeline(config, VERSION_DEMO), transactions).lancer()
+    menu = MenuDemo(config["demo"], construire_pipeline(config, VERSION_DEMO), transactions)
+    try:
+        from rich.console import Console
+
+        from fraude.interface import EcranVerdict
+    except ImportError:
+        menu.lancer()
+        return
+    paiement = menu.composer_paiement()
+    detecteurs = construire_detecteurs_nommes(config, VERSION_DEMO)
+    examinateur = Examinateur(detecteurs, ScoreRisque(config["seuil_alerte"]))
+    EcranVerdict(Console(), config["seuil_alerte"]).afficher(examinateur.examiner(paiement, transactions))
 
 
 def generer_donnees(config: dict) -> None:
