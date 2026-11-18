@@ -7,22 +7,30 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from fraude.evaluation import Metriques
 from fraude.examen import Examen, resume_habitudes
 
 CORAIL, OR, CIEL, VERT, GRIS, GRIS_CLAIR, ROUGE = (
     "#ff6b6b", "#ffd166", "#8ecae6", "#52b788", "#6c757d", "#adb5bd", "#ff4d6d")
 LARGEUR_JAUGE = 40
+LARGEUR_BARRE = 12
 
 # Nom de chaque détecteur pour un public non spécialiste ; un détecteur inconnu garde son nom.
-LIBELLES_DETECTEURS = {
-    "seuil": "💶 Montant",
-    "frequence": "⏱️  Rapidité",
-    "horaire": "🌙 Heure",
-    "lieu": "🌍 Pays",
-    "statistique": "📈 Habitudes",
-    "lof": "🤖 Modèle IA",
+DETECTEURS_LISIBLES = {
+    "seuil": ("💶", "Montant"),
+    "frequence": ("⏱️ ", "Rapidité"),
+    "horaire": ("🌙", "Heure"),
+    "lieu": ("🌍", "Pays"),
+    "statistique": ("📈", "Habitudes"),
+    "lof": ("🤖", "Modèle IA"),
 }
 NOMBRES = ["Aucun", "Un", "Deux", "Trois", "Quatre", "Cinq", "Six"]
+
+
+def libelle_detecteur(nom: str, avec_icone: bool = True) -> str:
+    """« 🌙 Heure » (ou « Heure ») pour le détecteur « horaire »."""
+    icone, libelle = DETECTEURS_LISIBLES.get(nom, ("•", nom))
+    return f"{icone} {libelle}" if avec_icone else libelle
 
 
 def nombre_decimal(valeur: float, decimales: int = 2) -> str:
@@ -104,7 +112,7 @@ class EcranVerdict:
             tableau.add_column(colonne, justify=alignement)
         for ligne in examen.lignes:
             signal = ligne.signal
-            nom = LIBELLES_DETECTEURS.get(ligne.detecteur, ligne.detecteur)
+            nom = libelle_detecteur(ligne.detecteur)
             if signal.declenche:
                 resultat = Text("⚠ inhabituel", style=f"bold {ROUGE}")
                 points = Text(f"+{nombre_decimal(signal.poids, 1)}", style=f"bold {ROUGE}")
@@ -129,3 +137,80 @@ class EcranVerdict:
         marge = " " * (7 + position_seuil)
         repere = Text(f"{marge}▲ seuil d'alerte {nombre_decimal(self._seuil)}", style=GRIS_CLAIR)
         return Group(jauge, repere)
+
+
+class EcranComparaison:
+    """Compare les versions côte à côte : fraudes trouvées, fausses alertes, précision et rappel."""
+
+    def __init__(self, console: Console) -> None:
+        self._console = console
+
+    def afficher(
+        self,
+        metriques_par_version: dict[str, Metriques],
+        detecteurs_par_version: dict[str, list[str]],
+        nombre_paiements: int,
+    ) -> None:
+        """Affiche le tableau des versions, puis la phrase à retenir."""
+        total_fraudes = next(iter(metriques_par_version.values())).total_fraudes
+        paiements = f"{nombre_paiements:,}".replace(",", " ")
+        question = f"Les mêmes {paiements} paiements, {total_fraudes} fraudes cachées : qui en trouve le plus ?"
+        self._console.print(fil_ariane("🏠 Accueil", "📊 Comparer les versions"))
+        self._console.print(Align.center(Text(question, style=f"bold {OR}")))
+        self._console.print()
+        tableau = self._tableau(metriques_par_version, detecteurs_par_version)
+        self._console.print(Panel(tableau, border_style=CORAIL, box=box.ROUNDED, padding=(1, 2)))
+        self._console.print(Align.center(self._a_retenir(metriques_par_version)))
+
+    @staticmethod
+    def _tableau(
+        metriques_par_version: dict[str, Metriques], detecteurs_par_version: dict[str, list[str]]
+    ) -> Table:
+        tableau = Table(box=box.SIMPLE_HEAD, header_style=f"bold {CIEL}", expand=True)
+        colonnes = (("Version", "left"), ("Détecteurs", "left"), ("Fraudes trouvées", "left"),
+                    ("Fausses alertes", "right"), ("Précision", "right"), ("Rappel", "right"))
+        for colonne, alignement in colonnes:
+            tableau.add_column(colonne, justify=alignement, no_wrap=colonne in ("Détecteurs", "Fraudes trouvées"))
+        deja_vus: list[str] = []
+        for version, metriques in metriques_par_version.items():
+            nouveaux = [nom for nom in detecteurs_par_version[version] if nom not in deja_vus]
+            noms = ", ".join(libelle_detecteur(nom, avec_icone=False).lower() for nom in nouveaux)
+            tableau.add_row(
+                Text(version, style="bold white"),
+                Text(f"+ {noms}" if deja_vus else noms, style=GRIS_CLAIR),
+                _barre(metriques.trouvees, metriques.total_fraudes),
+                str(metriques.fausses_alertes),
+                f"{metriques.precision:.0%}".replace("%", " %"),
+                f"{metriques.rappel:.0%}".replace("%", " %"),
+            )
+            deja_vus += nouveaux
+        return tableau
+
+    @staticmethod
+    def _a_retenir(metriques_par_version: dict[str, Metriques]) -> Text:
+        versions = list(metriques_par_version)
+        texte = Text(justify="center")
+        if len(versions) > 1:
+            premiere, derniere = metriques_par_version[versions[0]], metriques_par_version[versions[-1]]
+            texte.append("À retenir : ", style=f"bold {OR}")
+            if derniere.fausses_alertes == premiere.fausses_alertes:
+                fausses = "sans fausse alerte de plus"
+            else:
+                fausses = f"avec {derniere.fausses_alertes} fausses alertes au lieu de {premiere.fausses_alertes}"
+            texte.append(
+                f"la {versions[-1]} trouve {derniere.trouvees} fraudes sur {derniere.total_fraudes}, "
+                f"contre {premiere.trouvees} pour la {versions[0]}, {fausses}.\n",
+                style="white",
+            )
+        texte.append("Pour passer d'une version à l'autre, le pipeline n'a pas changé d'une ligne.",
+                     style=f"italic {GRIS_CLAIR}")
+        return texte
+
+
+def _barre(trouvees: int, total: int) -> Text:
+    """Une petite barre verte proportionnelle aux fraudes trouvées, suivie de « 8 / 20 »."""
+    remplies = round(trouvees / total * LARGEUR_BARRE) if total else 0
+    barre = Text("█" * remplies, style=VERT)
+    barre.append("░" * (LARGEUR_BARRE - remplies), style="#495057")
+    barre.append(f"  {trouvees} / {total}", style="bold white")
+    return barre

@@ -21,7 +21,9 @@ def test_le_rapport_bilan_affiche_une_colonne_par_version(capsys):
     assert "43%" in affichage
 
 
-def test_le_bilan_du_fichier_exemple_montre_que_la_v2_trouve_plus_de_fraudes(capsys):
+def test_le_bilan_du_fichier_exemple_montre_que_la_v2_trouve_plus_de_fraudes(capsys, monkeypatch):
+    monkeypatch.setattr("main.rich_disponible", lambda: False)  # affichage simple, sans rich
+
     main(["--bilan", "--fichier", "data/exemple.csv"])
 
     ligne_trouvees = next(

@@ -9,11 +9,12 @@ pytest.importorskip("rich")
 
 from rich.console import Console  # noqa: E402
 
+from fraude.evaluation import Metriques  # noqa: E402
 from fraude.examen import Examinateur, resume_habitudes  # noqa: E402
-from fraude.interface import EcranVerdict  # noqa: E402
+from fraude.interface import EcranComparaison, EcranVerdict  # noqa: E402
 from fraude.score import ScoreRisque  # noqa: E402
 from fraude.transaction import Transaction  # noqa: E402
-from main import charger_config, construire_detecteurs_nommes  # noqa: E402
+from main import charger_config, construire_detecteurs_nommes, main  # noqa: E402
 
 CONFIG = charger_config("config.json")
 JOUR_DEMO = datetime(2026, 12, 1)
@@ -99,3 +100,28 @@ def test_l_ecran_de_verdict_affiche_un_paiement_normal():
 
     assert "PAIEMENT NORMAL" in texte
     assert "rien d'inhabituel" in texte
+
+
+def test_l_ecran_de_comparaison_affiche_chaque_version_et_ses_nouveaux_detecteurs():
+    metriques = {
+        "v1": Metriques(trouvees=4, total_fraudes=20, total_alertes=5),
+        "v2": Metriques(trouvees=8, total_fraudes=20, total_alertes=12),
+    }
+    console = Console(file=io.StringIO(), width=100, record=True)
+
+    EcranComparaison(console).afficher(metriques, {"v1": ["seuil", "frequence"],
+                                                   "v2": ["seuil", "frequence", "horaire", "lieu", "statistique"]}, 5000)
+
+    texte = console.export_text()
+    assert "Les mêmes 5 000 paiements, 20 fraudes cachées" in texte
+    assert "4 / 20" in texte and "8 / 20" in texte
+    assert "+ heure, pays, habitudes" in texte
+    assert "la v2 trouve 8 fraudes sur 20, contre 4 pour la v1" in texte
+
+
+def test_le_bilan_avec_rich_affiche_l_ecran_de_comparaison(capsys):
+    main(["--bilan", "--fichier", "data/exemple.csv"])
+
+    texte = capsys.readouterr().out
+    assert "Comparer les versions" in texte
+    assert "2 / 7" in texte and "3 / 7" in texte

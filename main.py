@@ -1,6 +1,7 @@
 """Partie C — Point de lancement en ligne de commande. Voir CONTRAT.md, section 11."""
 
 import argparse
+import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -107,14 +108,26 @@ def lancer_analyse(config: dict, chemin_fichier: str, version: str) -> None:
     print(f"Alertes exportées dans : {chemin_export}")
 
 
+def rich_disponible() -> bool:
+    """Vrai si la bibliothèque rich (bonus) est installée : l'interface « FRAUDE » est alors utilisée."""
+    return importlib.util.find_spec("rich") is not None
+
+
 def lancer_bilan(config: dict, chemin_fichier: str) -> None:
     """Analyse les mêmes paiements avec chaque version, puis compare les résultats côte à côte."""
     transactions, etiquettes = ChargeurCSV().charger(chemin_fichier)
+    versions = config["detecteurs_par_version"]
     metriques_par_version = {
-        version: _analyser(config, transactions, etiquettes, version)[1]
-        for version in config["detecteurs_par_version"]
+        version: _analyser(config, transactions, etiquettes, version)[1] for version in versions
     }
-    RapportBilan().ecrire(metriques_par_version)
+    if not rich_disponible():
+        RapportBilan().ecrire(metriques_par_version)
+        return
+    from rich.console import Console
+
+    from fraude.interface import EcranComparaison
+
+    EcranComparaison(Console()).afficher(metriques_par_version, versions, len(transactions))
 
 
 def lancer_demo(config: dict) -> None:
@@ -125,13 +138,13 @@ def lancer_demo(config: dict) -> None:
     """
     transactions, _ = ChargeurCSV().charger(config["fichiers"]["paiements"])
     menu = MenuDemo(config["demo"], construire_pipeline(config, VERSION_DEMO), transactions)
-    try:
-        from rich.console import Console
-
-        from fraude.interface import EcranVerdict
-    except ImportError:
+    if not rich_disponible():
         menu.lancer()
         return
+    from rich.console import Console
+
+    from fraude.interface import EcranVerdict
+
     paiement = menu.composer_paiement()
     detecteurs = construire_detecteurs_nommes(config, VERSION_DEMO)
     examinateur = Examinateur(detecteurs, ScoreRisque(config["seuil_alerte"]))
