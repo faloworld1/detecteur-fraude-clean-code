@@ -33,6 +33,14 @@
     "statistique": {
       "ecarts_types_max": 3,
       "poids": 0.4
+    },
+    "lof": {
+      "poids": 0.3,
+      "seuil": 4.0,
+      "nombre_voisins": 20,
+      "ecart_heures": 1,
+      "fenetre_minutes": 20,
+      "fin_apprentissage": "2026-10-01"
     }
   },
   "detecteurs_par_version": {
