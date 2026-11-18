@@ -15,7 +15,7 @@ Consignes :
 |---|---|---|
 | A | Gros achat avec une carte volée : un seul achat très cher (entre 1 200 € et 3 000 €), en journée, dans la ville habituelle, chez un client qui dépense peu d'habitude. | 4 |
 | B | Carte vidée en rafale : 4 achats moyens (entre 50 € et 150 €) en moins de 20 minutes, dans la ville habituelle. Deux rafales, chez deux clients différents. | 8 |
-| C | Test de carte la nuit à l'étranger : un tout petit paiement (entre 1 € et 5 €) entre 2 h et 4 h du matin, dans un pays où le client n'a jamais payé. L'un des quatre concerne Camille. | 4 |
+| C | Test de carte la nuit à l'étranger : un tout petit paiement (entre 1 € et 5 €) entre 2 h et 4 h du matin, dans un pays où le client n'a jamais payé. Camille n’en fait pas partie : sa carte doit rester sans fraude dans le fichier, pour le menu de démo. La fraude de Camille utilisée pour le pari silencieux est dans data/exemple.csv (T011). | 4 |
 | D | Fraude discrète : un achat 4 à 6 fois plus cher que la dépense moyenne du client, mais sous 1 000 €, en journée, dans la ville habituelle, chez un client qui a un long historique. | 2 |
 | E | Fraude indétectable : le fraudeur imite parfaitement les habitudes du client (montant, heure et ville habituels). Aucun détecteur ne doit pouvoir la repérer. | 2 |
 | **Total** | | **20** |
