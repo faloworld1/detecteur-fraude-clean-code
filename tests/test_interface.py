@@ -12,6 +12,7 @@ from rich.console import Console  # noqa: E402
 from fraude.evaluation import Metriques  # noqa: E402
 from fraude.examen import Examinateur, resume_habitudes  # noqa: E402
 from fraude.interface import Accueil, Action, EcranComparaison, EcranVerdict  # noqa: E402
+from fraude.menu_demo import RetourAccueil  # noqa: E402
 from fraude.score import ScoreRisque  # noqa: E402
 from fraude.transaction import Transaction  # noqa: E402
 from main import charger_config, construire_detecteurs_nommes, main  # noqa: E402
@@ -182,3 +183,18 @@ def test_l_accueil_s_arrete_proprement_quand_plus_rien_n_est_lu():
     accueil.lancer()
 
     assert appels == []
+
+
+def test_taper_q_dans_une_action_revient_a_l_accueil_sans_pause():
+    console = Console(file=io.StringIO(), width=100, record=True)
+    reponses = iter(["1", "Q"])
+
+    def action_abandonnee() -> None:
+        raise RetourAccueil
+
+    accueil = Accueil(console, [Action("1", "🎯", "Tester", "la démo", action_abandonnee)], [],
+                      lire=lambda question: next(reponses))
+
+    accueil.lancer()
+
+    assert "À bientôt !" in console.export_text()

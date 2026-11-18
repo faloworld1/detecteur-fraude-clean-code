@@ -13,6 +13,7 @@ from rich.text import Text
 
 from fraude.evaluation import Metriques
 from fraude.examen import Examen, resume_habitudes
+from fraude.menu_demo import RetourAccueil
 
 CORAIL, OR, CIEL, VERT, GRIS, GRIS_CLAIR, ROUGE = (
     "#ff6b6b", "#ffd166", "#8ecae6", "#52b788", "#6c757d", "#adb5bd", "#ff4d6d")
@@ -285,7 +286,10 @@ class Accueil:
                 self._message = f"Choix invalide : tapez {self._touches_possibles()}."
                 continue
             self._console.clear()
-            action.lancer()
+            try:
+                action.lancer()
+            except RetourAccueil:
+                continue
             self._console.print(barre_aide(("Entrée", "revenir à l'accueil")))
             self._demander("")
 

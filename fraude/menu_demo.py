@@ -10,6 +10,11 @@ from fraude.transaction import Transaction
 
 ID_PAIEMENT_DEMO = "DEMO"
 CHOIX_POSSIBLES = ("1", "2", "3")
+TOUCHE_RETOUR = "Q"
+
+
+class RetourAccueil(Exception):
+    """Levée quand le public tape Q pendant les questions : on abandonne et on revient à l'accueil."""
 
 
 @dataclass(frozen=True)
@@ -77,9 +82,11 @@ class MenuDemo:
             self._afficher(f"  {numero}. {libelle}")
         while True:
             try:
-                reponse = self._lire("Votre choix (1, 2 ou 3 ; Entrée = je choisis pour vous) : ").strip()
+                reponse = self._lire("Votre choix (1, 2 ou 3 ; Entrée = je choisis pour vous ; Q = accueil) : ").strip()
             except EOFError:
                 reponse = ""
+            if reponse.upper() == TOUCHE_RETOUR:
+                raise RetourAccueil
             if reponse == "":
                 return self._secours[numero_bloc]
             if reponse in CHOIX_POSSIBLES:

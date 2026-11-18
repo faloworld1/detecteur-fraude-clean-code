@@ -17,7 +17,7 @@ from fraude.detecteurs.statistique import DetecteurStatistique
 from fraude.evaluation import Evaluateur, Metriques
 from fraude.examen import Examinateur
 from fraude.generateur import GenerateurDonnees
-from fraude.menu_demo import MenuDemo
+from fraude.menu_demo import MenuDemo, RetourAccueil
 from fraude.pipeline import Pipeline
 from fraude.rapports.base import Rapport
 from fraude.rapports.bilan import RapportBilan
@@ -218,6 +218,10 @@ def main(arguments: list[str] | None = None) -> None:
             lancer_accueil(config)
         else:
             lancer_analyse(config, chemin_fichier, options.version or "v1")
+    except RetourAccueil:
+        print("Démonstration abandonnée.")
+    except KeyboardInterrupt:
+        print("\nAu revoir !")
     except (FileNotFoundError, ValueError) as erreur:
         print(f"Erreur : {erreur}", file=sys.stderr)
         sys.exit(1)
