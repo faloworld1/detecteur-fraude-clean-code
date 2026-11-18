@@ -5,6 +5,7 @@ import json
 import sys
 from pathlib import Path
 
+from fraude.alerte import Alerte
 from fraude.chargeur import ChargeurCSV
 from fraude.detecteurs.base import Detecteur
 from fraude.detecteurs.frequence import DetecteurFrequence
@@ -12,14 +13,16 @@ from fraude.detecteurs.horaire import DetecteurHoraire
 from fraude.detecteurs.lieu import DetecteurLieu
 from fraude.detecteurs.seuil import DetecteurSeuil
 from fraude.detecteurs.statistique import DetecteurStatistique
-from fraude.evaluation import Evaluateur
+from fraude.evaluation import Evaluateur, Metriques
 from fraude.generateur import GenerateurDonnees
 from fraude.menu_demo import MenuDemo
 from fraude.pipeline import Pipeline
 from fraude.rapports.base import Rapport
+from fraude.rapports.bilan import RapportBilan
 from fraude.rapports.console import RapportConsole
 from fraude.rapports.export_csv import RapportCSV
 from fraude.score import ScoreRisque
+from fraude.transaction import Transaction
 
 CHEMIN_CONFIG = "config.json"
 VERSION_DEMO = "v2"
@@ -38,8 +41,10 @@ def _creer_frequence(reglages: dict, historique_minimum: int) -> Detecteur:
 def _creer_horaire(reglages: dict, historique_minimum: int) -> Detecteur:
     return DetecteurHoraire(reglages["poids"], historique_minimum)
 
+
 def _creer_lieu(reglages: dict, historique_minimum: int) -> Detecteur:
     return DetecteurLieu(reglages["poids"], historique_minimum)
+
 
 def _creer_statistique(reglages: dict, historique_minimum: int) -> Detecteur:
     return DetecteurStatistique(reglages["ecarts_types_max"], reglages["poids"], historique_minimum)
@@ -70,14 +75,25 @@ def construire_detecteurs(config: dict, version: str) -> list[Detecteur]:
     return detecteurs
 
 
+def construire_pipeline(config: dict, version: str) -> Pipeline:
+    """Assemble le pipeline d'une version avec le seuil d'alerte de config.json."""
+    return Pipeline(construire_detecteurs(config, version), ScoreRisque(config["seuil_alerte"]))
+
+
 # ---------- Les actions du programme ----------
+
+def _analyser(
+    config: dict, transactions: list[Transaction], etiquettes: dict[str, bool], version: str
+) -> tuple[list[Alerte], Metriques]:
+    """Analyse les paiements avec une version, puis évalue le résultat."""
+    alertes = construire_pipeline(config, version).analyser_tout(transactions)
+    return alertes, Evaluateur().evaluer(alertes, etiquettes)
+
 
 def lancer_analyse(config: dict, chemin_fichier: str, version: str) -> None:
     """Charge les paiements, les analyse, évalue le résultat et produit les rapports."""
     transactions, etiquettes = ChargeurCSV().charger(chemin_fichier)
-    pipeline = Pipeline(construire_detecteurs(config, version), ScoreRisque(config["seuil_alerte"]))
-    alertes = pipeline.analyser_tout(transactions)
-    metriques = Evaluateur().evaluer(alertes, etiquettes)
+    alertes, metriques = _analyser(config, transactions, etiquettes, version)
     chemin_export = config["fichiers"]["alertes"]
     rapports: list[Rapport] = [RapportConsole(), RapportCSV(chemin_export)]
     for rapport in rapports:
@@ -85,11 +101,20 @@ def lancer_analyse(config: dict, chemin_fichier: str, version: str) -> None:
     print(f"Alertes exportées dans : {chemin_export}")
 
 
+def lancer_bilan(config: dict, chemin_fichier: str) -> None:
+    """Analyse les mêmes paiements avec chaque version, puis compare les résultats côte à côte."""
+    transactions, etiquettes = ChargeurCSV().charger(chemin_fichier)
+    metriques_par_version = {
+        version: _analyser(config, transactions, etiquettes, version)[1]
+        for version in config["detecteurs_par_version"]
+    }
+    RapportBilan().ecrire(metriques_par_version)
+
+
 def lancer_demo(config: dict) -> None:
     """Ouvre le menu de démo : le public compose un paiement de Camille, analysé par la v2."""
     transactions, _ = ChargeurCSV().charger(config["fichiers"]["paiements"])
-    pipeline = Pipeline(construire_detecteurs(config, VERSION_DEMO), ScoreRisque(config["seuil_alerte"]))
-    MenuDemo(config["demo"], pipeline, transactions).lancer()
+    MenuDemo(config["demo"], construire_pipeline(config, VERSION_DEMO), transactions).lancer()
 
 
 def generer_donnees(config: dict) -> None:
@@ -112,6 +137,7 @@ def lire_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
     lecteur = argparse.ArgumentParser(description="Détecteur de paiements suspects.")
     lecteur.add_argument("--fichier", help="fichier CSV de paiements à analyser")
     lecteur.add_argument("--version", default="v1", help="version des détecteurs : v1 ou v2")
+    lecteur.add_argument("--bilan", action="store_true", help="comparer toutes les versions côte à côte")
     lecteur.add_argument("--generer", action="store_true", help="fabriquer le fichier de paiements")
     lecteur.add_argument("--demo", action="store_true", help="ouvrir le menu de démonstration")
     return lecteur.parse_args(arguments)
@@ -122,12 +148,14 @@ def main(arguments: list[str] | None = None) -> None:
     options = lire_arguments(arguments)
     try:
         config = charger_config(CHEMIN_CONFIG)
+        chemin_fichier = options.fichier or config["fichiers"]["paiements"]
         if options.generer:
             generer_donnees(config)
         elif options.demo:
             lancer_demo(config)
+        elif options.bilan:
+            lancer_bilan(config, chemin_fichier)
         else:
-            chemin_fichier = options.fichier or config["fichiers"]["paiements"]
             lancer_analyse(config, chemin_fichier, options.version)
     except (FileNotFoundError, ValueError) as erreur:
         print(f"Erreur : {erreur}", file=sys.stderr)
