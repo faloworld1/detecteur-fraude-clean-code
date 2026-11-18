@@ -151,6 +151,31 @@ def lancer_demo(config: dict) -> None:
     EcranVerdict(Console(), config["seuil_alerte"]).afficher(examinateur.examiner(paiement, transactions))
 
 
+def lancer_accueil(config: dict) -> None:
+    """Ouvre l'accueil « FRAUDE » : chaque action se choisit par son numéro, sans retenir de commande."""
+    from rich.console import Console
+
+    from fraude.interface import Accueil, Action
+
+    chemin = config["fichiers"]["paiements"]
+    transactions, _ = ChargeurCSV().charger(chemin)
+    statut = [
+        f"📂 {chemin}",
+        f"{len(transactions):,} paiements".replace(",", " "),
+        f"{len({t.client for t in transactions})} clients",
+        f"version {VERSION_DEMO}",
+    ]
+    actions = [
+        Action("1", "🎯", "Tester un paiement", "Inventez un paiement\npour Camille",
+               lambda: lancer_demo(config)),
+        Action("2", "🔎", "Analyser le fichier", "Toutes les alertes\nde la version v2",
+               lambda: lancer_analyse(config, chemin, VERSION_DEMO)),
+        Action("3", "📊", "Comparer les versions", "Qui trouve le plus\nde fraudes ?",
+               lambda: lancer_bilan(config, chemin)),
+    ]
+    Accueil(Console(), actions, statut).lancer()
+
+
 def generer_donnees(config: dict) -> None:
     """Fabrique le fichier de paiements fictifs avec le générateur."""
     chemin = config["fichiers"]["paiements"]
@@ -170,7 +195,7 @@ def lire_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
     """Comprend les options tapées après « python main.py »."""
     lecteur = argparse.ArgumentParser(description="Détecteur de paiements suspects.")
     lecteur.add_argument("--fichier", help="fichier CSV de paiements à analyser")
-    lecteur.add_argument("--version", default="v1", help="version des détecteurs : v1 ou v2")
+    lecteur.add_argument("--version", help="version des détecteurs : v1 (par défaut) ou v2")
     lecteur.add_argument("--bilan", action="store_true", help="comparer toutes les versions côte à côte")
     lecteur.add_argument("--generer", action="store_true", help="fabriquer le fichier de paiements")
     lecteur.add_argument("--demo", action="store_true", help="ouvrir le menu de démonstration")
@@ -189,8 +214,10 @@ def main(arguments: list[str] | None = None) -> None:
             lancer_demo(config)
         elif options.bilan:
             lancer_bilan(config, chemin_fichier)
+        elif options.fichier is None and options.version is None and rich_disponible():
+            lancer_accueil(config)
         else:
-            lancer_analyse(config, chemin_fichier, options.version)
+            lancer_analyse(config, chemin_fichier, options.version or "v1")
     except (FileNotFoundError, ValueError) as erreur:
         print(f"Erreur : {erreur}", file=sys.stderr)
         sys.exit(1)

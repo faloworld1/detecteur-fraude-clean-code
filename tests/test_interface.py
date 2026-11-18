@@ -11,7 +11,7 @@ from rich.console import Console  # noqa: E402
 
 from fraude.evaluation import Metriques  # noqa: E402
 from fraude.examen import Examinateur, resume_habitudes  # noqa: E402
-from fraude.interface import EcranComparaison, EcranVerdict  # noqa: E402
+from fraude.interface import Accueil, Action, EcranComparaison, EcranVerdict  # noqa: E402
 from fraude.score import ScoreRisque  # noqa: E402
 from fraude.transaction import Transaction  # noqa: E402
 from main import charger_config, construire_detecteurs_nommes, main  # noqa: E402
@@ -125,3 +125,60 @@ def test_le_bilan_avec_rich_affiche_l_ecran_de_comparaison(capsys):
     texte = capsys.readouterr().out
     assert "Comparer les versions" in texte
     assert "2 / 7" in texte and "3 / 7" in texte
+
+
+def creer_accueil(reponses: list[str], appels: list[str]) -> tuple[Accueil, Console]:
+    """Un accueil avec deux fausses actions, qui lit les réponses données au lieu du clavier."""
+    console = Console(file=io.StringIO(), width=100, record=True)
+    a_lire = iter(reponses)
+
+    def lire(question: str) -> str:
+        """Comme le clavier : quand il n'y a plus rien à lire, Python lève EOFError."""
+        try:
+            return next(a_lire)
+        except StopIteration:
+            raise EOFError from None
+
+    actions = [
+        Action("1", "🎯", "Tester un paiement", "la démo", lambda: appels.append("démo")),
+        Action("2", "📊", "Comparer les versions", "le bilan", lambda: appels.append("bilan")),
+    ]
+    accueil = Accueil(console, actions, ["5 000 paiements", "30 clients"], lire=lire)
+    return accueil, console
+
+
+def test_l_accueil_affiche_le_titre_les_cartes_et_la_barre_d_aide():
+    accueil, console = creer_accueil(["Q"], [])
+
+    accueil.lancer()
+
+    texte = console.export_text()
+    assert "Tester un paiement" in texte and "Comparer les versions" in texte
+    assert "5 000 paiements" in texte
+    assert "AIDE" in texte and "quitter" in texte
+
+
+def test_l_accueil_lance_l_action_choisie_puis_revient():
+    appels: list[str] = []
+    accueil, _ = creer_accueil(["2", "", "1", "", "q"], appels)
+
+    accueil.lancer()
+
+    assert appels == ["bilan", "démo"]
+
+
+def test_un_choix_invalide_a_l_accueil_affiche_un_message_sans_planter():
+    accueil, console = creer_accueil(["9", "Q"], [])
+
+    accueil.lancer()
+
+    assert "Choix invalide : tapez 1, 2 ou Q." in console.export_text()
+
+
+def test_l_accueil_s_arrete_proprement_quand_plus_rien_n_est_lu():
+    appels: list[str] = []
+    accueil, _ = creer_accueil([], appels)
+
+    accueil.lancer()
+
+    assert appels == []

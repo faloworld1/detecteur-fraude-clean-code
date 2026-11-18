@@ -1,7 +1,11 @@
 """Partie C — Interface « FRAUDE » avec la bibliothèque rich (bonus : le programme marche sans elle)."""
 
+from collections.abc import Callable
+from dataclasses import dataclass
+
 from rich import box
 from rich.align import Align
+from rich.columns import Columns
 from rich.console import Console, Group
 from rich.panel import Panel
 from rich.table import Table
@@ -26,6 +30,16 @@ DETECTEURS_LISIBLES = {
 }
 NOMBRES = ["Aucun", "Un", "Deux", "Trois", "Quatre", "Cinq", "Six"]
 
+TITRE = [
+    "███████╗██████╗  █████╗ ██╗   ██╗██████╗ ███████╗",
+    "██╔════╝██╔══██╗██╔══██╗██║   ██║██╔══██╗██╔════╝",
+    "█████╗  ██████╔╝███████║██║   ██║██║  ██║█████╗  ",
+    "██╔══╝  ██╔══██╗██╔══██║██║   ██║██║  ██║██╔══╝  ",
+    "██║     ██║  ██║██║  ██║╚██████╔╝██████╔╝███████╗",
+    "╚═╝     ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝ ╚═════╝ ╚══════╝",
+]
+DEGRADE_TITRE = ["#ff4d6d", "#ff6b6b", "#ff8e53", "#ffb347", "#ffd166", "#f9f871"]
+
 
 def libelle_detecteur(nom: str, avec_icone: bool = True) -> str:
     """« 🌙 Heure » (ou « Heure ») pour le détecteur « horaire »."""
@@ -46,6 +60,22 @@ def fil_ariane(*etapes: str) -> Panel:
             texte.append("  ›  ", style=GRIS)
         texte.append(etape, style=f"bold {CIEL}" if numero == len(etapes) - 1 else GRIS_CLAIR)
     return Panel(texte, box=box.ROUNDED, border_style=GRIS)
+
+
+def touche(nom: str) -> Text:
+    """Une touche du clavier, toujours dessinée de la même façon."""
+    return Text(f" {nom} ", style=f"bold black on {OR}")
+
+
+def barre_aide(*touches: tuple[str, str]) -> Panel:
+    """La barre du bas : les seules touches utiles à cet écran."""
+    texte = Text("AIDE  ", style=f"bold italic {OR}")
+    for numero, (nom, action) in enumerate(touches):
+        if numero:
+            texte.append("  │  ", style=GRIS)
+        texte.append_text(touche(nom))
+        texte.append(f" {action}", style=GRIS_CLAIR)
+    return Panel(Align.center(texte), box=box.HORIZONTALS, border_style=GRIS)
 
 
 class EcranVerdict:
@@ -214,3 +244,100 @@ def _barre(trouvees: int, total: int) -> Text:
     barre.append("░" * (LARGEUR_BARRE - remplies), style="#495057")
     barre.append(f"  {trouvees} / {total}", style="bold white")
     return barre
+
+
+@dataclass(frozen=True)
+class Action:
+    """Une action de l'accueil : sa touche, sa carte et ce qu'elle lance."""
+
+    touche: str
+    icone: str
+    titre: str
+    aide: str
+    lancer: Callable[[], None]
+
+
+class Accueil:
+    """L'écran d'accueil et sa boucle : on choisit une action par son numéro, Q pour quitter."""
+
+    COULEURS_CARTES = (CORAIL, CIEL, OR)
+    TOUCHE_QUITTER = "Q"
+
+    def __init__(
+        self, console: Console, actions: list[Action], statut: list[str], lire: Callable[[str], str] = input
+    ) -> None:
+        self._console = console
+        self._actions = {action.touche: action for action in actions}
+        self._statut = statut
+        self._lire = lire
+        self._message = ""
+
+    def lancer(self) -> None:
+        """Affiche l'accueil jusqu'à ce qu'on tape Q ; chaque action ramène ensuite à l'accueil."""
+        while True:
+            self._afficher()
+            choix = self._demander("Votre choix : ").upper()
+            if choix == self.TOUCHE_QUITTER:
+                self._console.print("À bientôt !", style=f"bold {OR}")
+                return
+            action = self._actions.get(choix)
+            if action is None:
+                self._message = f"Choix invalide : tapez {self._touches_possibles()}."
+                continue
+            self._console.clear()
+            action.lancer()
+            self._console.print(barre_aide(("Entrée", "revenir à l'accueil")))
+            self._demander("")
+
+    def _demander(self, question: str) -> str:
+        """Lit une réponse ; si plus rien ne peut être lu, on fait comme si Q avait été tapé."""
+        try:
+            return self._lire(question).strip()
+        except EOFError:
+            return self.TOUCHE_QUITTER
+
+    def _touches_possibles(self) -> str:
+        return ", ".join(self._actions) + f" ou {self.TOUCHE_QUITTER}"
+
+    def _afficher(self) -> None:
+        self._console.clear()
+        self._console.print(self._titre())
+        self._console.print(self._barre_statut())
+        self._console.print()
+        self._console.print(Align.center(Text("Que voulez-vous faire ?", style=f"bold {OR}")))
+        self._console.print()
+        self._console.print(Align.center(Columns(self._cartes(), padding=(0, 2))))
+        if self._message:
+            self._console.print(Align.center(Text(self._message, style=f"bold {ROUGE}")))
+            self._message = ""
+        premiere, derniere = list(self._actions)[0], list(self._actions)[-1]
+        self._console.print(barre_aide((premiere, "à"), (derniere, "choisir"), (self.TOUCHE_QUITTER, "quitter")))
+
+    @staticmethod
+    def _titre() -> Panel:
+        texte = Text()
+        for ligne, couleur in zip(TITRE, DEGRADE_TITRE):
+            texte.append(ligne + "\n", style=f"bold {couleur}")
+        texte.append("Un paiement vous paraît étrange ? Le détecteur vous dit pourquoi.", style=f"italic {CIEL}")
+        return Panel(Align.center(texte), box=box.DOUBLE, border_style=CORAIL, padding=(1, 2))
+
+    def _barre_statut(self) -> Panel:
+        texte = Text()
+        for morceau in self._statut:
+            texte.append(morceau, style=GRIS_CLAIR)
+            texte.append("  │  ", style=GRIS)
+        texte.append("● prêt", style=f"bold {VERT}")
+        return Panel(Align.center(texte), box=box.ROUNDED, border_style=GRIS)
+
+    def _cartes(self) -> list[Panel]:
+        cartes = []
+        for numero, action in enumerate(self._actions.values()):
+            couleur = self.COULEURS_CARTES[numero % len(self.COULEURS_CARTES)]
+            corps = Text(justify="center")
+            corps.append(f"{action.icone}\n", style="bold")
+            corps.append(f"{action.titre}\n", style="bold white")
+            corps.append(action.aide, style=f"italic {GRIS_CLAIR}")
+            cartes.append(Panel(corps, title=touche(f"0{action.touche}"), title_align="left",
+                                subtitle=Text("◈◈◈", style=couleur), subtitle_align="right",
+                                border_style=couleur, box=box.ROUNDED, width=28, padding=(1, 1)))
+        return cartes
