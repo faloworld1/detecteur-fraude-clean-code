@@ -4,14 +4,17 @@ import argparse
 import importlib.util
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from fraude.alerte import Alerte
+from fraude.caracteristiques import ExtracteurCaracteristiques
 from fraude.chargeur import ChargeurCSV
 from fraude.detecteurs.base import Detecteur
 from fraude.detecteurs.frequence import DetecteurFrequence
 from fraude.detecteurs.horaire import DetecteurHoraire
 from fraude.detecteurs.lieu import DetecteurLieu
+from fraude.detecteurs.lof import DetecteurLOF
 from fraude.detecteurs.seuil import DetecteurSeuil
 from fraude.detecteurs.statistique import DetecteurStatistique
 from fraude.evaluation import Evaluateur, Metriques
@@ -52,6 +55,12 @@ def _creer_statistique(reglages: dict, historique_minimum: int) -> Detecteur:
     return DetecteurStatistique(reglages["ecarts_types_max"], reglages["poids"], historique_minimum)
 
 
+def _creer_lof(reglages: dict, historique_minimum: int) -> Detecteur:
+    extracteur = ExtracteurCaracteristiques(reglages["ecart_heures"], reglages["fenetre_minutes"])
+    return DetecteurLOF(extracteur, reglages["nombre_voisins"], reglages["seuil"], reglages["poids"],
+                        historique_minimum)
+
+
 # Ajouter un détecteur = écrire sa petite fonction et l'ajouter ici, sans toucher au reste.
 FABRIQUES_DETECTEURS = {
     "seuil": _creer_seuil,
@@ -59,6 +68,7 @@ FABRIQUES_DETECTEURS = {
     "horaire": _creer_horaire,
     "lieu": _creer_lieu,
     "statistique": _creer_statistique,
+    "lof": _creer_lof,
 }
 
 
@@ -82,9 +92,24 @@ def construire_detecteurs_nommes(config: dict, version: str) -> dict[str, Detect
     return dict(zip(config["detecteurs_par_version"][version], construire_detecteurs(config, version)))
 
 
-def construire_pipeline(config: dict, version: str) -> Pipeline:
-    """Assemble le pipeline d'une version avec le seuil d'alerte de config.json."""
-    return Pipeline(construire_detecteurs(config, version), ScoreRisque(config["seuil_alerte"]))
+def preparer_detecteurs(config: dict, version: str, transactions: list[Transaction]) -> dict[str, Detecteur]:
+    """Les détecteurs nommés d'une version, prêts à analyser.
+
+    Un détecteur qui apprend à partir des paiements (comme le LOF) possède une méthode « entrainer » :
+    il s'entraîne uniquement sur les paiements antérieurs à sa date « fin_apprentissage » de config.json.
+    """
+    detecteurs = construire_detecteurs_nommes(config, version)
+    for nom, detecteur in detecteurs.items():
+        if hasattr(detecteur, "entrainer"):
+            fin = datetime.fromisoformat(config["detecteurs"][nom]["fin_apprentissage"])
+            detecteur.entrainer([t for t in transactions if t.date_heure < fin])
+    return detecteurs
+
+
+def construire_pipeline(config: dict, version: str, transactions: list[Transaction]) -> Pipeline:
+    """Assemble le pipeline d'une version, avec ses détecteurs prêts et le seuil d'alerte de config.json."""
+    detecteurs = preparer_detecteurs(config, version, transactions)
+    return Pipeline(list(detecteurs.values()), ScoreRisque(config["seuil_alerte"]))
 
 
 # ---------- Les actions du programme ----------
@@ -93,7 +118,7 @@ def _analyser(
     config: dict, transactions: list[Transaction], etiquettes: dict[str, bool], version: str
 ) -> tuple[list[Alerte], Metriques]:
     """Analyse les paiements avec une version, puis évalue le résultat."""
-    alertes = construire_pipeline(config, version).analyser_tout(transactions)
+    alertes = construire_pipeline(config, version, transactions).analyser_tout(transactions)
     return alertes, Evaluateur().evaluer(alertes, etiquettes)
 
 
@@ -117,9 +142,12 @@ def lancer_bilan(config: dict, chemin_fichier: str) -> None:
     """Analyse les mêmes paiements avec chaque version, puis compare les résultats côte à côte."""
     transactions, etiquettes = ChargeurCSV().charger(chemin_fichier)
     versions = config["detecteurs_par_version"]
-    metriques_par_version = {
-        version: _analyser(config, transactions, etiquettes, version)[1] for version in versions
-    }
+    metriques_par_version = {}
+    for version in versions:
+        try:
+            metriques_par_version[version] = _analyser(config, transactions, etiquettes, version)[1]
+        except ValueError as erreur:  # par exemple : trop peu de paiements pour entraîner le LOF
+            print(f"Version {version} ignorée : {erreur}")
     if not rich_disponible():
         RapportBilan().ecrire(metriques_par_version)
         return
@@ -137,7 +165,9 @@ def lancer_demo(config: dict) -> None:
     sans elle, le menu en texte simple suffit.
     """
     transactions, _ = ChargeurCSV().charger(config["fichiers"]["paiements"])
-    menu = MenuDemo(config["demo"], construire_pipeline(config, VERSION_DEMO), transactions)
+    detecteurs = preparer_detecteurs(config, VERSION_DEMO, transactions)
+    pipeline = Pipeline(list(detecteurs.values()), ScoreRisque(config["seuil_alerte"]))
+    menu = MenuDemo(config["demo"], pipeline, transactions)
     if not rich_disponible():
         menu.lancer()
         return
@@ -146,7 +176,6 @@ def lancer_demo(config: dict) -> None:
     from fraude.interface import EcranVerdict
 
     paiement = menu.composer_paiement()
-    detecteurs = construire_detecteurs_nommes(config, VERSION_DEMO)
     examinateur = Examinateur(detecteurs, ScoreRisque(config["seuil_alerte"]))
     EcranVerdict(Console(), config["seuil_alerte"]).afficher(examinateur.examiner(paiement, transactions))
 
