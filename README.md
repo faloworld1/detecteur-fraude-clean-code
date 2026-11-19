@@ -22,14 +22,14 @@ Le programme ne prouve jamais une fraude : il signale ce qu'un humain doit véri
 **Prérequis**
 
 - **Python 3.10 ou plus récent** (le code utilise des annotations de type comme `list[str] | None`, apparues en Python 3.10). Le projet a été testé avec Python 3.14.
-- Le programme n'utilise **aucune bibliothèque externe**. Seuls les tests ont besoin de **pytest**, indiqué dans `requirements.txt`.
+- Le programme utilise une bibliothèque externe : scikit-learn, pour le détecteur de machine learning (LOF) de la v3. Les tests ont aussi besoin de pytest. Les deux sont indiqués dans requirements.txt.
 - Aucune connexion internet n'est nécessaire une fois l'installation faite.
 
 **Installation**
 
 1. Récupérer le dossier du projet (cloner le dépôt ou décompresser l'archive).
 2. Ouvrir un terminal à la racine du projet (le dossier qui contient `main.py`).
-3. Installer pytest :
+3. Installer les bibliothèques nécessaires (scikit-learn et pytest) :
    ```
    python -m pip install -r requirements.txt
    ```
@@ -131,10 +131,38 @@ python main.py --generer
 Le diagramme UML et le détail des choix sont présentés dans la
 [documentation de conception du moteur](docs/conception_moteur.md).
 
+## Machine learning : le détecteur LOF (A)
+
+La v3 ajoute un sixième détecteur qui n'applique aucune règle écrite à la main : il apprend seul à quoi ressemble un paiement ordinaire, puis signale les paiements beaucoup plus isolés que leurs voisins (Local Outlier Factor, scikit-learn).
+
+- **Non supervisé** : il n'utilise jamais la colonne `est_fraude`, comme une banque qui ne sait pas à l'avance quels paiements sont frauduleux.
+- **Quatre informations par paiement**, calculées à partir du passé du client : écart au montant habituel, heure habituelle ou non, nouveau pays, paiements des 20 dernières minutes.
+- **Un détecteur comme les autres** : `DetecteurLOF` respecte le même contrat `analyser(transaction, historique)`. Le pipeline l'utilise sans modification.
+- **Pas de données du futur** : il apprend sur septembre et juge les mois suivants.
+- **Un rôle de confirmation** : son poids (0,3) est inférieur au seuil d'alerte (0,5). Seul, il ne déclenche jamais d'alerte : il renforce les autres détecteurs.
+
+**Résultats sur 10 fichiers que le réglage n'avait jamais vus** (graines 1 à 10) :
+
+| Version | Fraudes trouvées | Fausses alertes | Précision | Rappel |
+|---|---|---|---|---|
+| v2 | 82/200 | 19 | 81 % | 41 % |
+| v2 + LOF | 104/200 | 43 | 71 % | 52 % |
+
+Le LOF fait gagner 11 points de rappel, au prix de 10 points de précision : environ une fausse alerte de plus par fraude gagnée. Parmi 6 modèles comparés, c'est lui qui trouve le plus de fraudes (62 %, contre 39 % pour l'Isolation Forest).
+
+Pour refaire ces mesures :
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `python -m experiences.comparer_modeles` | Compare 6 modèles, puis vérifie le réglage du LOF sur 10 fichiers générés (1 à 3 min). |
+| `python -m experiences.regler_lof` | Mesure plusieurs réglages du LOF sur `data/transactions.csv`. |
+
+Le détail des classes, des réglages et des limites est dans `docs/conception_donnees.md`.
+
 ## Répartition du travail
 | Partie | Membre | Contenu |
 |---|---|---|
-| A — Données et détecteurs à règles | Awatif | Classe `Transaction`, chargeur CSV, générateur de données (paiements, fraudes, achats honnêtes inhabituels), détecteurs seuil, fréquence et lieu, sections « Installation » et « Données » du README |
+| A — Données et détecteurs à règles | Awatif | Classe `Transaction`, chargeur CSV, générateur de données (paiements, fraudes, achats honnêtes inhabituels),détecteurs seuil, fréquence et lieu, détecteur de machine learning LOF et son extracteur de caractéristiques, scripts d'expérience (comparaison des modèles, réglage), sections « Installation », « Données » et « Machine learning » du README |
 | B — Moteur | Ibrahima | Classe mère `Detecteur` et `Signal`, base `DetecteurHabitudes`, pipeline, score de risque, alerte, détecteurs horaire et statistique, documentation de conception |
 | C — Résultats et démo | Nabiha | Liste des types de fraudes, `main.py`, évaluation, rapports, menu de démonstration, démo |
 
