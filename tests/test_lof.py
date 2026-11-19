@@ -6,6 +6,8 @@ import pytest
 
 from fraude.caracteristiques import ExtracteurCaracteristiques
 from fraude.detecteurs.lof import DetecteurLOF
+from fraude.pipeline import Pipeline
+from fraude.score import ScoreRisque
 from fraude.transaction import Transaction
 
 NOMBRE_VOISINS = 5
@@ -91,3 +93,17 @@ def test_refuse_des_reglages_absurdes():
         DetecteurLOF(extracteur, 0, SEUIL, POIDS, HISTORIQUE_MINIMUM)
     with pytest.raises(ValueError):
         DetecteurLOF(extracteur, NOMBRE_VOISINS, SEUIL, 1.5, HISTORIQUE_MINIMUM)
+
+
+def test_lof_s_intègre_au_pipeline_sans_modification_du_pipeline(detecteur_entraine, septembre):
+    paiement = creer_paiement("Lina", 2.0, datetime(2026, 10, 5, 3, 0), "Canada")
+    historique = historique_de("Lina", septembre)
+    pipeline = Pipeline(
+        [detecteur_entraine],
+        ScoreRisque(seuil_alerte=0.25),
+    )
+
+    alerte = pipeline.analyser_transaction(paiement, historique)
+
+    assert alerte is not None
+    assert alerte.signaux[0].raison == "combinaison inhabituelle repérée par le modèle"
