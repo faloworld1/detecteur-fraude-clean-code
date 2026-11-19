@@ -81,3 +81,12 @@ def test_refuse_un_montant_nul():
 def test_refuse_des_reglages_absurdes():
     with pytest.raises(ValueError):
         ExtracteurCaracteristiques(ECART_HEURES, 0)
+
+
+
+
+def test_extraire_tout_ignore_les_paiements_sans_historique_suffisant():
+    paiements = historique_a_midi(nombre=8)
+    resultats = creer_extracteur().extraire_tout(paiements, historique_minimum=5)
+    assert [paiement for paiement, _ in resultats] == paiements[5:]
+    assert all(len(nombres) == 4 for _, nombres in resultats)

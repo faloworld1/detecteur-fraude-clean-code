@@ -1,6 +1,7 @@
 """Partie A — Transforme un paiement en nombres, pour que le modèle LOF puisse le comparer aux autres."""
 
 import math
+from collections import defaultdict
 from datetime import timedelta
 from statistics import mean
 
@@ -29,6 +30,20 @@ class ExtracteurCaracteristiques:
             self._nouveau_pays(transaction, historique),
             self._paiements_recents(transaction, historique),
         ]
+
+    def extraire_tout(self, transactions: list[Transaction],
+                      historique_minimum: int) -> list[tuple[Transaction, list[float]]]:
+        """Les 4 nombres de chaque paiement qui a au moins `historique_minimum` paiements avant lui."""
+        par_client = defaultdict(list)
+        for paiement in sorted(transactions, key=lambda t: t.date_heure):
+            par_client[paiement.client].append(paiement)
+        resultats = []
+        for paiements in par_client.values():
+            for paiement in paiements:
+                historique = [p for p in paiements if p.date_heure < paiement.date_heure]
+                if len(historique) >= historique_minimum:
+                    resultats.append((paiement, self.extraire(paiement, historique)))
+        return resultats
 
     @staticmethod
     def _ecart_montant(transaction: Transaction, historique: list[Transaction]) -> float:
