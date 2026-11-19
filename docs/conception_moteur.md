@@ -52,6 +52,16 @@ classDiagram
         +analyser(transaction, historique) Signal
     }
 
+    class ExtracteurCaracteristiques {
+        +extraire(transaction, historique) list~float~
+    }
+
+    class DetecteurLOF {
+        +entrainer(transactions) void
+        +score_isolement(transaction, historique) float
+        +analyser(transaction, historique) Signal
+    }
+
     class ScoreRisque {
         +float seuil_alerte
         +calculer(signaux) float
@@ -79,6 +89,8 @@ classDiagram
     DetecteurHabitudes <|-- DetecteurHoraire
     DetecteurHabitudes <|-- DetecteurLieu
     DetecteurHabitudes <|-- DetecteurStatistique
+    DetecteurHabitudes <|-- DetecteurLOF
+    DetecteurLOF --> ExtracteurCaracteristiques : extrait les caractéristiques
     Pipeline "1" o-- "0..*" Detecteur : exécute
     Pipeline --> ScoreRisque : délègue le score
     Pipeline ..> Alerte : produit
@@ -144,6 +156,15 @@ d'ajouter un détecteur sans modifier son orchestration.
   réutilisent ainsi le même test et exactement le même signal explicatif.
 - Les données de fraude ne font pas partie des transactions et ne sont donc pas
   accessibles aux détecteurs ou au pipeline.
+- `DetecteurLOF` implémente le même contrat `Detecteur` que les détecteurs v1
+  et v2. Il utilise `ExtracteurCaracteristiques`, puis un
+  `LocalOutlierFactor` entraîné sur les paiements antérieurs à la date de
+  séparation configurée. Ajouter LOF ne nécessite aucune modification du
+  pipeline : il est fourni comme détecteur supplémentaire par l'assemblage C.
+- La liste `"v3"` de `detecteurs_par_version` doit être ajoutée en même temps
+  que la fabrique C du LOF dans `main.py`. Si elles sont ajoutées séparément,
+  le bilan peut demander un détecteur que le programme ne sait pas encore
+  construire.
 
 ## Vérifications automatisées
 
