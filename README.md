@@ -21,7 +21,7 @@ Le programme ne prouve jamais une fraude : il signale ce qu'un humain doit véri
 ## Prérequis et installation (A)
 **Prérequis**
 
-- **Python 3.10 ou plus récent** (le code utilise des annotations de type comme `list[str] | None`, apparues en Python 3.10). Le projet a été testé avec Python 3.14.
+- **Python 3.11 ou plus récent** : c'est le minimum demandé par la version de scikit-learn indiquée dans requirements.txt. Le projet a été testé avec Python 3.14.
 - Le programme utilise une bibliothèque externe : scikit-learn, pour le détecteur de machine learning (LOF) de la v3. Les tests ont aussi besoin de pytest. Les deux sont indiqués dans requirements.txt.
 - Aucune connexion internet n'est nécessaire une fois l'installation faite.
 
