@@ -52,6 +52,7 @@ Toutes les commandes se lancent depuis le dossier du projet, avec l'environnemen
 
 | Commande | Ce qu'elle fait |
 |---|---|
+| `python main.py` | Ouvre l'accueil de l'interface : chaque action se choisit par son numéro (avec `rich`, voir plus bas). |
 | `python main.py --generer` | Fabrique `data/transactions.csv` (5 000 paiements fictifs, 20 fraudes, graine fixe). |
 | `python main.py --version v1` | Analyse `data/transactions.csv` avec les détecteurs de la v1 (seuil, fréquence). |
 | `python main.py --version v2` | Même analyse avec les cinq détecteurs de la v2. |
@@ -76,7 +77,8 @@ Les résultats sont toujours les mêmes, car les données sont produites avec un
 
 1. trois questions numérotées : le montant (2 €, 45 €, 1 500 €), l'heure (14 h, 20 h, 3 h du matin)
    et le lieu (Paris, autre ville de France, pays étranger jamais visité) ;
-2. on tape `1`, `2` ou `3` ; un autre choix est redemandé, sans arrêter le programme ;
+2. on tape `1`, `2` ou `3` ; un autre choix est redemandé, sans arrêter le programme ; `Q` abandonne
+   et revient à l'accueil ;
 3. appuyer seulement sur Entrée choisit la combinaison de secours (2 € à 3 h du matin à l'étranger) ;
 4. le paiement est daté du 01/12/2026, après tout l'historique de Camille, puis analysé par la v2 ;
 5. le verdict s'affiche avec ses raisons.
@@ -84,10 +86,27 @@ Les résultats sont toujours les mêmes, car les données sont produites avec un
 Les choix du menu, la date et la combinaison de secours se règlent dans la section `"demo"` de
 `config.json`, sans toucher au code.
 
+### L'interface « FRAUDE » (bonus)
+
+Si la bibliothèque `rich` est installée (`pip install -r requirements-bonus.txt`), le programme affiche
+une interface en couleurs dans le terminal :
+
+- **l'accueil** (`python main.py`) : le titre, l'état du fichier chargé et trois cartes : tester un paiement,
+  analyser le fichier, comparer les versions ;
+- **le verdict** de la démo : le résultat d'abord, puis la raison, les habitudes du client, le résultat
+  de chaque détecteur (même sans alerte) et une jauge qui montre le score face au seuil d'alerte ;
+- **la comparaison** des versions (`--bilan`) : fraudes trouvées, fausses alertes, précision et rappel,
+  avec une phrase de conclusion calculée à partir des vrais résultats.
+
+Chaque écran indique où l'on est (fil d'Ariane) et les touches possibles (barre « AIDE »). L'interface est
+prévue pour un terminal d'au moins 100 caractères de large : ouvrez-le en plein écran.
+
+Sans `rich`, le programme fonctionne exactement de la même façon, avec un affichage en texte simple.
+
 ### En cas d'erreur
 
 Un fichier introuvable, une version inconnue ou une configuration incorrecte affichent un message
-clair commençant par `Erreur :`, au lieu d'un plantage.
+clair commençant par `Erreur :`, au lieu d'un plantage. `Ctrl + C` quitte proprement le programme.
 
 ### Déroulé de la démo en soutenance (4 min)
 
@@ -96,8 +115,8 @@ clair commençant par `Erreur :`, au lieu d'un plantage.
 | 1. L'accroche : le profil de Camille | aucune |
 | 2. Le pari silencieux : trois paiements de Camille (T001, T010, T011 de `data/exemple.csv`) | aucune |
 | 3. Le détecteur explique ses alertes | `python main.py --fichier data/exemple.csv --version v2` |
-| 4. À vous de jouer : le public compose un paiement | `python main.py --demo` |
-| 5. Le bilan v1 / v2 | `python main.py --bilan` |
+| 4. À vous de jouer : le public compose un paiement | `python main.py`, puis `1` (ou `python main.py --demo`) |
+| 5. Le bilan v1 / v2 | à l'accueil, `3` (ou `python main.py --bilan`) |
 
 ## Les données (A)
 

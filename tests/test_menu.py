@@ -6,7 +6,7 @@ from itertools import product
 import pytest
 
 from fraude.chargeur import ChargeurCSV
-from fraude.menu_demo import MenuDemo
+from fraude.menu_demo import MenuDemo, RetourAccueil
 from fraude.pipeline import Pipeline
 from fraude.score import ScoreRisque
 from fraude.transaction import Transaction
@@ -112,3 +112,10 @@ def test_pari_silencieux_seul_le_paiement_suspect_declenche_une_alerte():
 
     signales = {alerte.transaction.id_transaction for alerte in alertes} & paris
     assert signales == {"T011"}
+
+
+def test_taper_q_pendant_les_questions_ramene_a_l_accueil():
+    menu, _ = creer_menu(["2", "q"])
+
+    with pytest.raises(RetourAccueil):
+        menu.lancer()
