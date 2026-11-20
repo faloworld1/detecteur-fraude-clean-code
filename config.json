@@ -54,6 +54,14 @@
       "horaire",
       "lieu",
       "statistique"
+    ],
+    "v3": [
+      "seuil",
+      "frequence",
+      "horaire",
+      "lieu",
+      "statistique",
+      "lof"
     ]
   },
   "demo": {
