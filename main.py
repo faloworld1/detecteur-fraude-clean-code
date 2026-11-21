@@ -232,7 +232,7 @@ def lire_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
     """Comprend les options tapées après « python main.py »."""
     lecteur = argparse.ArgumentParser(description="Détecteur de paiements suspects.")
     lecteur.add_argument("--fichier", help="fichier CSV de paiements à analyser")
-    lecteur.add_argument("--version", help="version des détecteurs : v1 (par défaut) ou v2")
+    lecteur.add_argument("--version", help="version des détecteurs : v1, v2 ou v3 (par défaut : v1)")
     lecteur.add_argument("--bilan", action="store_true", help="comparer toutes les versions côte à côte")
     lecteur.add_argument("--generer", action="store_true", help="fabriquer le fichier de paiements")
     lecteur.add_argument("--demo", action="store_true", help="ouvrir le menu de démonstration")
