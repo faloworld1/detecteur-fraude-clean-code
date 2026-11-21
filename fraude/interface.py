@@ -48,6 +48,11 @@ def libelle_detecteur(nom: str, avec_icone: bool = True) -> str:
     return f"{icone} {libelle}" if avec_icone else libelle
 
 
+def _minuscule_initiale(texte: str) -> str:
+    """Met seulement la première lettre en minuscule : « Modèle IA » devient « modèle IA »."""
+    return texte[:1].lower() + texte[1:]
+
+
 def nombre_decimal(valeur: float, decimales: int = 2) -> str:
     """Écrit un nombre à la française : 0,70 au lieu de 0.70."""
     return f"{valeur:.{decimales}f}".replace(".", ",")
@@ -205,7 +210,7 @@ class EcranComparaison:
         deja_vus: list[str] = []
         for version, metriques in metriques_par_version.items():
             nouveaux = [nom for nom in detecteurs_par_version[version] if nom not in deja_vus]
-            noms = ", ".join(libelle_detecteur(nom, avec_icone=False).lower() for nom in nouveaux)
+            noms = ", ".join(_minuscule_initiale(libelle_detecteur(nom, avec_icone=False)) for nom in nouveaux)
             tableau.add_row(
                 Text(version, style="bold white"),
                 Text(f"+ {noms}" if deja_vus else noms, style=GRIS_CLAIR),
