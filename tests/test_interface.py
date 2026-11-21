@@ -198,3 +198,26 @@ def test_taper_q_dans_une_action_revient_a_l_accueil_sans_pause():
     accueil.lancer()
 
     assert "À bientôt !" in console.export_text()
+
+
+def test_ecran_analyse_montre_les_alertes_et_le_bilan():
+    from pathlib import Path
+
+    from rich.console import Console
+
+    import main
+    from fraude.interface import EcranAnalyse
+
+    config = main.charger_config(main.CHEMIN_CONFIG)
+    fichier = Path(__file__).parent.parent / "data" / "exemple.csv"
+    transactions, etiquettes = main.ChargeurCSV().charger(str(fichier))
+    alertes, metriques = main._analyser(config, transactions, etiquettes, "v2")
+    console = Console(record=True, width=100)
+
+    EcranAnalyse(console).afficher(alertes, metriques, etiquettes, "v2", "alertes.csv")
+
+    texte = console.export_text()
+    assert "Analyser le fichier" in texte
+    assert "Bilan de la détection" in texte
+    assert f"{metriques.trouvees} / {metriques.total_fraudes}" in texte
+    assert all(alerte.transaction.id_transaction in texte for alerte in alertes)

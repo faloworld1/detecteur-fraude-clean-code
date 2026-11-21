@@ -122,11 +122,19 @@ def _analyser(
     return alertes, Evaluateur().evaluer(alertes, etiquettes)
 
 
-def lancer_analyse(config: dict, chemin_fichier: str, version: str) -> None:
+def lancer_analyse(config: dict, chemin_fichier: str, version: str, avec_interface: bool = False) -> None:
     """Charge les paiements, les analyse, évalue le résultat et produit les rapports."""
     transactions, etiquettes = ChargeurCSV().charger(chemin_fichier)
     alertes, metriques = _analyser(config, transactions, etiquettes, version)
     chemin_export = config["fichiers"]["alertes"]
+    if avec_interface:
+        from rich.console import Console
+
+        from fraude.interface import EcranAnalyse
+
+        RapportCSV(chemin_export).ecrire(alertes, metriques)
+        EcranAnalyse(Console()).afficher(alertes, metriques, etiquettes, version, chemin_export)
+        return
     rapports: list[Rapport] = [RapportConsole(), RapportCSV(chemin_export)]
     for rapport in rapports:
         rapport.ecrire(alertes, metriques)
@@ -197,8 +205,8 @@ def lancer_accueil(config: dict) -> None:
     actions = [
         Action("1", "🎯", "Tester un paiement", "Inventez un paiement\npour Camille",
                lambda: lancer_demo(config)),
-        Action("2", "🔎", "Analyser le fichier", "Toutes les alertes\nde la version v2",
-               lambda: lancer_analyse(config, chemin, VERSION_DEMO)),
+        Action("2", "🔎", "Analyser le fichier", f"Toutes les alertes\nde la version {VERSION_DEMO}",
+               lambda: lancer_analyse(config, chemin, VERSION_DEMO, avec_interface=True)),
         Action("3", "📊", "Comparer les versions", "Qui trouve le plus\nde fraudes ?",
                lambda: lancer_bilan(config, chemin)),
     ]

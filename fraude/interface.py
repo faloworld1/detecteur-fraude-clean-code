@@ -11,6 +11,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from fraude.alerte import Alerte
 from fraude.evaluation import Metriques
 from fraude.examen import Examen, resume_habitudes
 from fraude.menu_demo import RetourAccueil
@@ -350,3 +351,78 @@ class Accueil:
                                 subtitle=Text("◈◈◈", style=couleur), subtitle_align="right",
                                 border_style=couleur, box=box.ROUNDED, width=28, padding=(1, 1)))
         return cartes
+
+
+NOMBRE_MAX_ALERTES = 15
+
+
+class EcranAnalyse:
+    """Montre les alertes d'un fichier, les plus graves d'abord, puis le bilan dans un cadre."""
+
+    def __init__(self, console: Console, nombre_max: int = NOMBRE_MAX_ALERTES) -> None:
+        self._console = console
+        self._nombre_max = nombre_max
+
+    def afficher(
+        self, alertes: list[Alerte], metriques: Metriques, etiquettes: dict, version: str, chemin_export: str
+    ) -> None:
+        """Affiche le tableau des alertes, le bilan chiffré et l'endroit où tout est exporté."""
+        self._console.print(fil_ariane("🏠 Accueil", "📂 Analyser le fichier"))
+        titre = f"{len(alertes)} paiements suspects repérés par la {version}, du plus grave au moins grave"
+        self._console.print(Align.center(Text(titre, style=f"bold {OR}")))
+        self._console.print()
+        triees = sorted(alertes, key=lambda alerte: alerte.score, reverse=True)
+        tableau = self._tableau(triees[: self._nombre_max], etiquettes)
+        self._console.print(Panel(tableau, border_style=CORAIL, box=box.ROUNDED))
+        cachees = len(triees) - self._nombre_max
+        if cachees > 0:
+            self._console.print(Text(f"… et {cachees} autres alertes, dans le fichier exporté.", style=GRIS_CLAIR))
+        self._console.print(Panel(self._bilan(metriques), title="Bilan de la détection", title_align="left",
+                                  border_style=CIEL, box=box.ROUNDED, padding=(0, 2)))
+        export = f"Toutes les alertes, avec leurs explications complètes, sont dans : {chemin_export}"
+        self._console.print(Text(export, style=f"italic {GRIS_CLAIR}"))
+
+    def _tableau(self, alertes: list[Alerte], etiquettes: dict) -> Table:
+        tableau = Table(box=box.SIMPLE_HEAD, header_style=f"bold {CIEL}", expand=True)
+        for colonne, alignement in (("Score", "right"), ("Paiement", "left"), ("Client", "left"),
+                                    ("Montant", "right")):
+            tableau.add_column(colonne, justify=alignement, no_wrap=True)
+        tableau.add_column("Pourquoi", ratio=1, no_wrap=True,
+                           overflow="ellipsis")
+        tableau.add_column("Vraiment ?", no_wrap=True)
+        for alerte in alertes:
+            paiement = alerte.transaction
+            tableau.add_row(
+                self._score(alerte.score),
+                paiement.id_transaction,
+                paiement.client,
+                f"{nombre_decimal(paiement.montant)} €",
+                Text(alerte.explication, style=GRIS_CLAIR),
+                self._verite(etiquettes.get(paiement.id_transaction)),
+            )
+        return tableau
+
+    @staticmethod
+    def _score(score: float) -> Text:
+        """Rouge si très risqué, corail si risqué, jaune juste au-dessus du seuil."""
+        couleur = ROUGE if score >= 0.9 else CORAIL if score >= 0.7 else OR
+        return Text(nombre_decimal(score), style=f"bold {couleur}")
+
+    @staticmethod
+    def _verite(etiquette: object) -> Text:
+        """Ce que disent les vraies réponses : une vraie fraude, ou un client honnête (fausse alerte)."""
+        if etiquette in (True, "oui"):
+            return Text("✔ fraude", style=f"bold {VERT}")
+        return Text("✘ honnête", style=GRIS)
+
+    @staticmethod
+    def _bilan(metriques: Metriques) -> Table:
+        grille = Table.grid(padding=(0, 3))
+        grille.add_column(style=GRIS_CLAIR)
+        grille.add_column(style="bold white")
+        grille.add_row("Fraudes trouvées", _barre(metriques.trouvees, metriques.total_fraudes))
+        grille.add_row("Fraudes manquées", str(metriques.manquees))
+        grille.add_row("Fausses alertes", str(metriques.fausses_alertes))
+        grille.add_row("Précision", f"{metriques.precision:.0%}".replace("%", " %"))
+        grille.add_row("Rappel", f"{metriques.rappel:.0%}".replace("%", " %"))
+        return grille
