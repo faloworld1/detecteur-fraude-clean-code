@@ -30,7 +30,7 @@ from fraude.score import ScoreRisque
 from fraude.transaction import Transaction
 
 CHEMIN_CONFIG = "config.json"
-VERSION_DEMO = "v2"
+VERSION_DEMO = "v3"
 
 
 # ---------- Fabrication des détecteurs à partir de config.json ----------
@@ -159,7 +159,7 @@ def lancer_bilan(config: dict, chemin_fichier: str) -> None:
 
 
 def lancer_demo(config: dict) -> None:
-    """Ouvre le menu de démo : le public compose un paiement de Camille, analysé par la v2.
+    """Ouvre le menu de démo : le public compose un paiement de Camille, analysé par VERSION_DEMO.
 
     Avec la bibliothèque rich, le verdict s'affiche dans l'interface « FRAUDE » ;
     sans elle, le menu en texte simple suffit.

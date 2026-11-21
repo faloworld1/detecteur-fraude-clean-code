@@ -14,7 +14,7 @@ Le programme ne prouve jamais une fraude : il signale ce qu'un humain doit véri
   - **horaire** : heure inhabituelle pour ce client ;
   - **lieu** : pays où le client n'a jamais payé ;
   - **statistique** : montant très éloigné des habitudes du client.
-- **Deux versions** : la v1 utilise les détecteurs seuil et fréquence, la v2 les cinq (`--version v1` ou `--version v2`).
+- **Trois versions** : la v1 utilise les détecteurs seuil et fréquence, la v2 les cinq détecteurs à règles, la v3 ajoute le modèle LOF (`--version v1`, `--version v2` ou `--version v3`).
 - **Une alerte par paiement suspect**, avec un score de risque et l'explication de toutes ses raisons. Un paiement devient une alerte seulement si son score atteint le seuil d'alerte réglé dans `config.json`.
 - **Un bilan de la détection** : fraudes trouvées, fraudes manquées, fausses alertes, précision et rappel.
 
@@ -56,8 +56,9 @@ Toutes les commandes se lancent depuis le dossier du projet, avec l'environnemen
 | `python main.py --generer` | Fabrique `data/transactions.csv` (5 000 paiements fictifs, 20 fraudes, graine fixe). |
 | `python main.py --version v1` | Analyse `data/transactions.csv` avec les détecteurs de la v1 (seuil, fréquence). |
 | `python main.py --version v2` | Même analyse avec les cinq détecteurs de la v2. |
+| `python main.py --version v3` | Ajoute le détecteur de machine learning (LOF) : c'est la version utilisée par la démo. |
 | `python main.py --fichier data/exemple.csv --version v2` | Analyse un autre fichier, ici le petit fichier de 27 paiements. |
-| `python main.py --bilan` | Lance la v1 puis la v2 sur les mêmes paiements et compare les résultats côte à côte. |
+| `python main.py --bilan` | Lance la v1, la v2 puis la v3 sur les mêmes paiements et compare les résultats côte à côte. |
 | `python main.py --demo` | Ouvre le menu de démonstration. |
 | `pytest` | Lance tous les tests automatisés. |
 
@@ -80,7 +81,7 @@ Les résultats sont toujours les mêmes, car les données sont produites avec un
 2. on tape `1`, `2` ou `3` ; un autre choix est redemandé, sans arrêter le programme ; `Q` abandonne
    et revient à l'accueil ;
 3. appuyer seulement sur Entrée choisit la combinaison de secours (2 € à 3 h du matin à l'étranger) ;
-4. le paiement est daté du 01/12/2026, après tout l'historique de Camille, puis analysé par la v2 ;
+4. le paiement est daté du 01/12/2026, après tout l'historique de Camille, puis analysé par la v3 ;
 5. le verdict s'affiche avec ses raisons.
 
 Les choix du menu, la date et la combinaison de secours se règlent dans la section `"demo"` de
@@ -116,7 +117,7 @@ clair commençant par `Erreur :`, au lieu d'un plantage. `Ctrl + C` quitte propr
 | 2. Le pari silencieux : trois paiements de Camille (T001, T010, T011 de `data/exemple.csv`) | aucune |
 | 3. Le détecteur explique ses alertes | `python main.py --fichier data/exemple.csv --version v2` |
 | 4. À vous de jouer : le public compose un paiement | `python main.py`, puis `1` (ou `python main.py --demo`) |
-| 5. Le bilan v1 / v2 | à l'accueil, `3` (ou `python main.py --bilan`) |
+| 5. Le bilan v1 / v2 / v3 | à l'accueil, `3` (ou `python main.py --bilan`) |
 
 ## Les données (A)
 
