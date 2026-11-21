@@ -170,6 +170,8 @@ La v3 ajoute un sixième détecteur qui n'applique aucune règle écrite à la m
 
 Le LOF fait gagner 11 points de rappel, au prix de 10 points de précision : environ une fausse alerte de plus par fraude gagnée. Parmi 6 modèles comparés, c'est lui qui trouve le plus de fraudes (62 %, contre 39 % pour l'Isolation Forest).
 
+L'application utilise la v3 : pour une banque, une fraude ratée coûte plus cher qu'une vérification inutile. La v1 et la v2 restent disponibles avec --version v1 et --version v2.
+
 Pour refaire ces mesures :
 
 | Commande | Ce qu'elle fait |
