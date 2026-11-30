@@ -18,7 +18,7 @@ Le programme ne prouve jamais une fraude : il signale ce qu'un humain doit véri
 - **Une alerte par paiement suspect**, avec un score de risque et l'explication de toutes ses raisons. Un paiement devient une alerte seulement si son score atteint le seuil d'alerte réglé dans `config.json`.
 - **Un bilan de la détection** : fraudes trouvées, fraudes manquées, fausses alertes, précision et rappel.
 
-## Prérequis et installation (A)
+## Prérequis et installation
 **Prérequis**
 
 - **Python 3.11 ou plus récent** : c'est le minimum demandé par la version de scikit-learn indiquée dans requirements.txt. Le projet a été testé avec Python 3.14.
@@ -45,7 +45,7 @@ Le fichier `requirements-bonus.txt` contient des bibliothèques facultatives, ut
 
 
 
-## Utilisation et démo (C)
+## Utilisation et démo
 
 Toutes les commandes se lancent depuis le dossier du projet, avec l'environnement virtuel activé
 (`source .venv/bin/activate`).
@@ -119,7 +119,7 @@ clair commençant par `Erreur :`, au lieu d'un plantage. `Ctrl + C` quitte propr
 | 4. À vous de jouer : le public compose un paiement | `python main.py`, puis `1` (ou `python main.py --demo`) |
 | 5. Le bilan v1 / v2 / v3 | à l'accueil, `3` (ou `python main.py --bilan`) |
 
-## Les données (A)
+## Les données 
 
 Les données sont **synthétiques** : elles sont produites par le générateur avec une graine fixe.
 Les résultats mesurent le comportement du programme sur ces données, pas sa performance sur de vraies transactions.
@@ -140,7 +140,7 @@ python main.py --generer
 
 **Le fichier d'exemple** : `data/exemple.csv` contient 27 paiements écrits à la main. Il sert aux tests et au développement.
 
-## Choix techniques (B)
+## Choix techniques 
 
 - **Détecteurs interchangeables** : tous respectent le contrat `analyser(transaction, historique)` et renvoient un `Signal`. Le pipeline les exécute sans connaître leurs règles concrètes.
 - **Historique sans fuite d'information** : chaque paiement est analysé avec les paiements antérieurs du même client uniquement. Les paiements simultanés ne s'influencent pas.
@@ -151,7 +151,7 @@ python main.py --generer
 Le diagramme UML et le détail des choix sont présentés dans la
 [documentation de conception du moteur](docs/conception_moteur.md).
 
-## Machine learning : le détecteur LOF (A)
+## Machine learning : le détecteur LOF 
 
 La v3 ajoute un sixième détecteur qui n'applique aucune règle écrite à la main : il apprend seul à quoi ressemble un paiement ordinaire, puis signale les paiements beaucoup plus isolés que leurs voisins (Local Outlier Factor, scikit-learn).
 
